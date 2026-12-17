@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
+import test from 'node:test'
+import { crearMeta, firmaValida } from '../meta.js'
+import { DUENIO, guion, preparar } from './base.js'
+
+const respuesta = (json) => ({
+  ok: true,
+  json: async () => json,
+  arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+})
+
+test('la firma de Meta se comprueba', () => {
+  const firma = `sha256=${createHmac('sha256', 'secreto').update('{}').digest('hex')}`
+  assert.equal(firmaValida('{}', firma, 'secreto'), true)
+  assert.equal(firmaValida('{ }', firma, 'secreto'), false)
+  assert.equal(firmaValida('{}', undefined, 'secreto'), false)
+  assert.equal(firmaValida('{}', firma, ''), false)
+})
+
+test('un mensaje de Meta se contesta una sola vez aunque llegue repetido', async () => {
+  const llamadas = []
+  const pedir = async (url, opciones = {}) => {
+    llamadas.push([url, opciones])
+    if (url.endsWith('/foto1')) return respuesta({ url: 'https://archivos.test/1', mime_type: 'image/jpeg' })
+    return respuesta({ display_phone_number: '+54 9 383 400-0000', messages: [{ id: 'x' }] })
+  }
+  const modelo = guion('Hola, ¿en qué te ayudo?')
+  let canal
+  const { operaciones, agente, leer } = preparar({ modelo, meta: (deps) => (canal = crearMeta({ ...deps, pedir })) })
+  await operaciones.conectarMeta({ tiendaId: 'norte', phoneNumberId: '1234567890', token: 'x'.repeat(60) }, DUENIO)
+  assert.equal((await leer('tiendas/norte')).whatsapp.via, 'meta')
+  assert.ok(!(await leer('tiendas/norte/privado/meta')).token.includes('xxxx'))
+
+  const cuerpo = {
+    entry: [
+      {
+        changes: [
+          {
+            value: {
+              metadata: { phone_number_id: '1234567890' },
+              contacts: [{ wa_id: '5493834551234', profile: { name: 'Lucía' } }],
+              messages: [
+                {
+                  id: 'wamid.1',
+                  from: '5493834551234',
+                  type: 'image',
+                  image: { id: 'foto1', caption: '¿Tienen esta?' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  }
+  llamadas.length = 0
+  await canal.recibir(cuerpo, agente)
+  await canal.recibir(cuerpo, agente)
+  const enviados = llamadas.filter(([url]) => url.endsWith('/messages'))
+  assert.equal(enviados.length, 1)
+  assert.equal(JSON.parse(enviados[0][1].body).text.body, 'Hola, ¿en qué te ayudo?')
+  assert.ok(modelo.pedidos[0].contenidos.at(-1).parts[0].inlineData)
+})

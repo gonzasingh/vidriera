@@ -1,0 +1,93 @@
+import express from 'express'
+import { cert, initializeApp } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
+import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
+import { crearCofre } from '../compartido/cofre.js'
+import { crearGemini } from '../compartido/gemini.js'
+import { crearOperaciones } from '../compartido/operaciones.js'
+import { crearMeta, firmaValida } from './meta.js'
+import { atender, fallar } from './protocolo.js'
+
+const cuenta = process.env.FIREBASE_SERVICE_ACCOUNT
+initializeApp(cuenta ? { credential: cert(JSON.parse(cuenta)) } : undefined)
+
+const produccion = process.env.VERCEL_PROJECT_PRODUCTION_URL
+const direccion = process.env.APP_URL || (produccion ? `https://${produccion}` : '')
+
+const db = getFirestore()
+const sinCofre = () => {
+  throw fallar('failed-precondition', 'Falta configurar CLAVE_CIFRADO en el servidor')
+}
+const cofre = process.env.CLAVE_CIFRADO ? crearCofre(process.env.CLAVE_CIFRADO) : { cerrar: sinCofre, abrir: sinCofre }
+const meta = process.env.META_APP_SECRET ? crearMeta({ db, FieldValue, cofre }) : null
+const { operaciones, agente } = crearOperaciones({
+  db,
+  auth: getAuth(),
+  FieldValue,
+  Timestamp,
+  fallar,
+  cofre,
+  modelo: crearGemini(),
+  direccion,
+  meta,
+})
+
+const app = express()
+app.disable('x-powered-by')
+
+app.get('/api/whatsapp', (req, res) => {
+  const valido = process.env.META_VERIFY_TOKEN && req.query['hub.verify_token'] === process.env.META_VERIFY_TOKEN
+  if (req.query['hub.mode'] !== 'subscribe' || !valido) return res.sendStatus(403)
+  res.type('text/plain').send(String(req.query['hub.challenge'] ?? ''))
+})
+
+app.post('/api/whatsapp', express.raw({ type: '*/*', limit: '2mb' }), async (req, res) => {
+  if (!meta || !firmaValida(req.body, req.headers['x-hub-signature-256'], process.env.META_APP_SECRET))
+    return res.sendStatus(401)
+  try {
+    await meta.recibir(JSON.parse(req.body.toString('utf8')), agente)
+  } catch (e) {
+    console.error('whatsapp', e)
+  }
+  res.sendStatus(200)
+})
+
+app.get('/api/seguimientos', async (req, res) => {
+  if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`)
+    return res.sendStatus(401)
+  let hechos = 0
+  if (meta) {
+    const tiendas = await db.collection('tiendas').where('whatsapp.via', '==', 'meta').get()
+    for (const doc of tiendas.docs) {
+      const tienda = { id: doc.id, ...doc.data() }
+      try {
+        hechos += await agente.procesarSeguimientos({
+          tiendaId: doc.id,
+          enviar: (telefono, mensajes) => meta.enviar(tienda, telefono, mensajes),
+        })
+        await meta.despachar(tienda)
+      } catch (e) {
+        console.error('seguimientos', doc.id, e)
+      }
+    }
+  }
+  res.json({ hechos })
+})
+
+app.post('/api/:nombre', express.json({ limit: '1mb' }), async (req, res) => {
+  const r = await atender({
+    operaciones,
+    verificarToken: (token) => getAuth().verifyIdToken(token),
+    nombre: req.params.nombre,
+    autorizacion: req.headers.authorization,
+    cuerpo: req.body,
+  })
+  res.status(r.estado).set('Cache-Control', 'no-store').json(r.cuerpo)
+})
+
+if (!process.env.VERCEL) {
+  const puerto = Number(process.env.PORT) || 3001
+  app.listen(puerto, '127.0.0.1', () => console.log(`API en http://localhost:${puerto}`))
+}
+
+export default app

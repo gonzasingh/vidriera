@@ -1,0 +1,139 @@
+# Vidriera
+
+Tiendas online con panel propio y cierre de venta por WhatsApp. Un solo proyecto de Firebase atiende a todas: cada cliente tiene su link, su panel y sus datos. Vos entrás a cualquiera con la cuenta maestra.
+
+## Carpetas
+
+- `web/`: página de venta, tiendas, panel del cliente y cuenta maestra (React + Vite)
+- `api/`: altas, pedidos, claves y webhook de Meta, para publicar en Vercel
+- `whatsapp/`: servicio del agente para los números conectados con QR
+- `compartido/`: precios, pedidos, planes y el agente. Lo usan los tres
+
+## Probarlo sin Firebase
+
+```
+cd web
+npm install
+npm run dev
+```
+
+Sin `.env` arranca con datos de ejemplo en memoria y un Gemini simulado.
+
+| Dirección | Qué es |
+| --- | --- |
+| `/` | Página de venta, con el formulario para pedir una tienda |
+| `/ejemplo` | Tienda de ejemplo. También `/ejemplo/panel` |
+| `/ingresar` | Cada cliente sigue a su panel; vos, a `/admin` |
+| `/admin` | Cuenta maestra: pedidos, altas, planes, accesos, pausa y baja |
+| `/la-tienda` | La tienda de un cliente |
+| `/la-tienda/panel` | Su panel |
+
+## Puesta en marcha
+
+1. En Firebase creá el proyecto, la base de Firestore en `southamerica-east1` y activá Authentication con Email/Contraseña. Alcanza con el plan Spark.
+2. Publicá las reglas: `firebase deploy --only firestore`.
+3. Registrá una app web y copiá sus datos en `web/.env` (plantilla: `web/.env.ejemplo`).
+4. Bajá una clave de cuenta de servicio (Configuración del proyecto › Cuentas de servicio) y guardala como `clave-firebase.json` en la raíz. No se sube al repo.
+5. Creá tu cuenta maestra. Te pide la contraseña sin mostrarla:
+
+   ```
+   cd api
+   npm install
+   GOOGLE_APPLICATION_CREDENTIALS=../clave-firebase.json node herramientas/crear-maestra.js
+   ```
+
+   El usuario es `admin`. Para cambiar la contraseña, volvé a correrlo.
+
+6. En Vercel importá el repo y cargá:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `VITE_FIREBASE_*` | Los cuatro de `web/.env` |
+   | `FIREBASE_SERVICE_ACCOUNT` | El contenido de `clave-firebase.json` |
+   | `CLAVE_CIFRADO` | Un texto al azar de 32 caracteres o más. Cifra las claves de Gemini y de Meta: si lo cambiás, cada cliente tiene que volver a cargarlas |
+
+7. En Firebase › Authentication › Configuración › Dominios autorizados sumá el dominio de Vercel.
+
+El plan Hobby de Vercel es solo para uso no comercial.
+
+Para correr la API en tu compu: `api/.env.ejemplo` a `api/.env` y `npm run dev` en `api/` junto con la web.
+
+## Cliente nuevo
+
+En `/admin`, **Nueva tienda** o **Crear su tienda** desde un pedido. Arranca con las categorías del rubro y 30 días de prueba. Al terminar te muestra el link, el usuario y la contraseña para mandarle.
+
+Lo que carga el cliente:
+
+| Sección | Qué hace |
+| --- | --- |
+| Ventas | Pedidos de la tienda y del chat, ventas en persona, cobros parciales |
+| Chats | Tablero de oportunidades (Pro) |
+| Stock | Productos, hasta 4 fotos, opciones, precio por mayor, costo y unidades |
+| Caja | Efectivo y cuenta, egresos e ingresos |
+| Banners | Carrusel de la portada, con fechas |
+| Categorías | Menú de la tienda |
+| Apariencia | Logo, cuatro colores y estilo: Material 3 Expressive, Liquid Glass o Neumorphism |
+| Mi tienda | WhatsApp, dirección, horarios, envíos, pagos y si se compra con cuenta |
+| Agente | Gemini, WhatsApp y cómo atiende (Pro) |
+
+**Pausar** deja de mostrar la tienda y no borra nada. **Eliminar** no se puede deshacer.
+
+Las fotos se achican en el navegador y se guardan en Firestore, así no hace falta Storage.
+
+## Planes
+
+Están en `compartido/planes.js`. `precio: null` se muestra como «A consultar»; poné el número y aparece en la página de venta y en `/admin`. La prueba trae lo del Pro. Al vencer no se corta nada sola: en `/admin` figura como **Prueba vencida** y ahí elegís el plan o la pausás.
+
+## El agente
+
+Está en `compartido/agente.js`. Por cada mensaje arma el pedido a Gemini con los datos de la tienda y le da seis herramientas: buscar productos, mostrarlos, cotizar, crear el pedido, anotar al cliente y derivar.
+
+- Los precios y el stock salen de las herramientas. Si la respuesta trae un precio que no salió de ahí, se le pide que la corrija; si insiste, la charla pasa a una persona.
+- Las fotos y los audios van a Gemini junto con el mensaje.
+- Si alguien queda pensando, le vuelve a escribir entre las 9 y las 21, las veces que diga el panel. Si pide que no le escriban, no insiste.
+- Al derivar, deja de contestar y le avisa al vendedor con el resumen. También se corre si respondés desde el panel.
+- Si Gemini falla, no contesta: deja la charla marcada para una persona.
+
+Cada cliente usa su clave de Gemini, que se guarda cifrada y no se puede leer desde el navegador. Los modelos están en `compartido/gemini.js`.
+
+### Con código QR
+
+Necesita una compu o un servidor prendido.
+
+```
+cd whatsapp
+npm install
+cp .env.ejemplo .env
+npm start
+```
+
+`CLAVE_CIFRADO` tiene que ser la misma que en Vercel. Atiende a todas las tiendas con plan Pro, incluidas las nuevas. Cada cliente genera su QR desde Panel › Agente. Con Docker, desde la raíz: `docker build -f whatsapp/Dockerfile .`
+
+No es la vía oficial: WhatsApp puede bloquear el número. Conviene uno dedicado.
+
+### Con la API de Meta
+
+1. En developers.facebook.com creá una app de tipo Empresa con WhatsApp.
+2. En Vercel cargá `META_APP_SECRET` y `META_VERIFY_TOKEN` (un texto que elijas).
+3. Configurá el webhook con `https://tu-dominio/api/whatsapp` y suscribí `messages`.
+4. Cada cliente carga el identificador de su número y su token en Panel › Agente.
+
+Meta solo deja escribir libremente hasta 24 horas después del último mensaje del cliente, así que el seguimiento sale antes de ese plazo. Para que salga hay que cargar `CRON_SECRET` y sumar esto a `vercel.json`:
+
+```
+"crons": [{ "path": "/api/seguimientos", "schedule": "0 * * * *" }]
+```
+
+En el plan Hobby los cron corren una vez por día.
+
+## Nombre y datos legales
+
+El nombre, el contacto y los datos del titular están en `web/src/marca/contacto.js`. Los términos y la política de privacidad, en `web/src/legal/Legal.jsx`.
+
+## Pruebas
+
+```
+npm --prefix api test
+npm --prefix whatsapp test
+npm --prefix web run lint
+```

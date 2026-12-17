@@ -1,0 +1,250 @@
+.tienda[data-estilo='vidrio'] {
+  --fuente: 'Instrument Sans Variable', system-ui, sans-serif;
+  --radio: 26px;
+  --radio-banner: 34px;
+  --radio-campo: 18px;
+  --peso-titulo: 600;
+  --vidrio: rgb(255 255 255 / 0.46);
+  --vidrio-fuerte: rgb(255 255 255 / 0.74);
+  --brillo: rgb(255 255 255 / 0.9);
+  --filo: 1px solid rgb(255 255 255 / 0.58);
+  --relieve:
+    inset 0 1px 0 var(--brillo), inset 1px 0 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.25),
+    0 10px 30px rgb(20 24 40 / 0.1);
+  --texto-suave: color-mix(in srgb, var(--texto) 82%, transparent);
+}
+
+.tienda[data-estilo='vidrio'][data-tono='oscuro'] {
+  --vidrio: rgb(255 255 255 / 0.09);
+  --vidrio-fuerte: rgb(36 40 56 / 0.78);
+  --brillo: rgb(255 255 255 / 0.28);
+  --filo: 1px solid rgb(255 255 255 / 0.16);
+  --relieve: inset 0 1px 0 var(--brillo), inset 0 -1px 0 rgb(255 255 255 / 0.06), 0 14px 36px rgb(0 0 0 / 0.35);
+}
+
+.manchas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--fondo);
+}
+
+.manchas i {
+  position: absolute;
+  width: 90vmax;
+  height: 90vmax;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.manchas i:nth-child(1) {
+  top: -42vmax;
+  left: -34vmax;
+  background: radial-gradient(closest-side, var(--mancha-1), transparent);
+  animation: deriva-1 34s ease-in-out infinite alternate;
+}
+
+.manchas i:nth-child(2) {
+  right: -40vmax;
+  bottom: -34vmax;
+  background: radial-gradient(closest-side, var(--mancha-2), transparent);
+  animation: deriva-2 41s ease-in-out infinite alternate;
+}
+
+.manchas i:nth-child(3) {
+  top: 4vmax;
+  right: -36vmax;
+  width: 70vmax;
+  height: 70vmax;
+  background: radial-gradient(closest-side, var(--mancha-3), transparent);
+  animation: deriva-3 29s ease-in-out infinite alternate;
+}
+
+@keyframes deriva-1 {
+  to {
+    transform: translate(26vmax, 18vmax) scale(1.15);
+  }
+}
+
+@keyframes deriva-2 {
+  to {
+    transform: translate(-24vmax, -20vmax) scale(0.9);
+  }
+}
+
+@keyframes deriva-3 {
+  to {
+    transform: translate(-30vmax, 14vmax);
+  }
+}
+
+.muestra .manchas {
+  position: absolute;
+}
+
+.muestra .manchas i {
+  width: 130%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.muestra .manchas i:nth-child(1) {
+  top: -24%;
+  left: -50%;
+}
+
+.muestra .manchas i:nth-child(2) {
+  right: -50%;
+  bottom: -16%;
+}
+
+.muestra .manchas i:nth-child(3) {
+  top: 14%;
+  right: -60%;
+}
+
+[data-estilo='vidrio']
+  :is(
+    .producto,
+    .linea-carrito,
+    .resumen,
+    .pie__datos,
+    .lamina,
+    .galeria__grande,
+    .redondo,
+    .fichas > *,
+    .contador,
+    .opcion__valores span,
+    .boton--segundo,
+    .buscador__campo,
+    .buscador select,
+    .campo-tienda input,
+    .campo-tienda textarea
+  ) {
+  border: var(--filo);
+  background-color: var(--vidrio);
+  box-shadow: var(--relieve);
+}
+
+[data-estilo='vidrio'] :is(.producto, .linea-carrito, .resumen, .pie__datos, .lamina, .galeria__grande) {
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+[data-estilo='vidrio'] :is(.buscador__campo, .buscador select, .campo-tienda input, .campo-tienda textarea) {
+  background-color: var(--vidrio-fuerte);
+}
+
+[data-estilo='vidrio'] .barra-lugar {
+  top: 10px;
+  padding: 10px 10px 0;
+}
+
+[data-estilo='vidrio'] .barra {
+  padding: 7px 8px 7px 20px;
+  border: var(--filo);
+  border-radius: 999px;
+  background: var(--vidrio);
+  box-shadow: var(--relieve);
+}
+
+[data-estilo='vidrio'] .barra::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+[data-estilo='vidrio'] .barra[data-abierta] .barra__categorias {
+  right: 0;
+  left: 0;
+}
+
+[data-estilo='vidrio'] :is(.barra[data-abierta] .barra__categorias, .cuenta__menu) {
+  background: var(--vidrio-fuerte);
+  box-shadow: var(--relieve);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+}
+
+[data-estilo='vidrio'] .barra__categorias > .active {
+  background: color-mix(in srgb, var(--principal) 18%, transparent);
+  color: var(--texto);
+}
+
+[data-estilo='vidrio'] .pagina {
+  padding-top: 24px;
+}
+
+[data-estilo='vidrio'] .banner__riel {
+  margin: -24px calc(var(--aire) * -1) -44px;
+}
+
+[data-estilo='vidrio'] .banner__parada {
+  padding: 24px var(--aire) 44px;
+}
+
+[data-estilo='vidrio'] .lamina {
+  background-image: linear-gradient(115deg, color-mix(in srgb, var(--tono) 26%, transparent), transparent 62%);
+}
+
+[data-estilo='vidrio'] .lamina--contain .lamina__figura img {
+  filter: drop-shadow(0 26px 24px rgb(20 24 40 / 0.28));
+}
+
+[data-estilo='vidrio']
+  :is(
+    .boton:not(.boton--segundo),
+    .producto__sumar,
+    .fichas > [aria-current],
+    .opcion__valores input:checked + span,
+    .redondo--inicial
+  ) {
+  border: 1px solid rgb(255 255 255 / 0.34);
+  background-color: var(--principal);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.18), transparent 46%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 8px 20px color-mix(in srgb, var(--principal) 28%, transparent);
+}
+
+[data-estilo='vidrio'] .producto__sumar[data-sumado] {
+  background-color: var(--secundario);
+}
+
+[data-estilo='vidrio'] .fichas {
+  padding-bottom: 24px;
+  margin-bottom: 4px;
+}
+
+[data-estilo='vidrio'] .producto__foto > img {
+  filter: drop-shadow(0 12px 12px rgb(20 24 40 / 0.2));
+}
+
+[data-estilo='vidrio'] .agregado {
+  border: var(--filo);
+  background: var(--vidrio-fuerte);
+  box-shadow: var(--relieve);
+  color: var(--texto);
+}
+
+@media (hover: hover) {
+  [data-estilo='vidrio'] .producto {
+    transition: background-color 0.3s ease;
+  }
+
+  [data-estilo='vidrio'] .producto:hover {
+    background-color: var(--vidrio-fuerte);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tienda[data-estilo='vidrio'] {
+    --vidrio: var(--superficie);
+    --vidrio-fuerte: var(--superficie);
+  }
+}

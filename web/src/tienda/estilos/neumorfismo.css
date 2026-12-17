@@ -1,0 +1,203 @@
+.tienda[data-estilo='neumorfismo'] {
+  --fuente: 'Figtree Variable', system-ui, sans-serif;
+  --radio: 28px;
+  --radio-banner: 36px;
+  --radio-campo: 18px;
+  --peso-titulo: 750;
+  --filo: 0 solid transparent;
+  --alto: -7px -7px 16px var(--luz), 7px 7px 18px var(--sombra);
+  --alto-chico: -4px -4px 9px var(--luz), 4px 4px 10px var(--sombra);
+  --hondo: inset -5px -5px 11px var(--luz), inset 5px 5px 12px var(--sombra);
+  --hondo-chico: inset -2px -2px 5px var(--luz), inset 3px 3px 6px var(--sombra);
+}
+
+[data-estilo='neumorfismo'] :is(.producto, .linea-carrito, .resumen, .pie__datos, .lamina, .agregado) {
+  background: var(--fondo);
+  box-shadow: var(--alto);
+  color: var(--texto);
+}
+
+[data-estilo='neumorfismo']
+  :is(.redondo, .fichas > *, .opcion__valores span, .boton--segundo, .galeria__chicas button) {
+  background: var(--fondo);
+  box-shadow: var(--alto-chico);
+}
+
+[data-estilo='neumorfismo'] :is(.redondo, .boton--segundo, .galeria__chicas button):active,
+[data-estilo='neumorfismo'] .opcion__valores label:active span {
+  box-shadow: var(--hondo-chico);
+  transform: none;
+}
+
+[data-estilo='neumorfismo']
+  :is(
+    .fichas > [aria-current],
+    .opcion__valores input:checked + span,
+    .barra__categorias > .active,
+    .galeria__chicas button[aria-pressed='true']
+  ) {
+  border-color: transparent;
+  background: var(--fondo);
+  box-shadow: var(--hondo-chico);
+  color: var(--principal-texto);
+  font-weight: 700;
+}
+
+[data-estilo='neumorfismo']
+  :is(.buscador__campo, .buscador select, .campo-tienda input, .campo-tienda textarea, .contador) {
+  background-color: var(--fondo);
+  box-shadow: var(--hondo-chico);
+}
+
+[data-estilo='neumorfismo'] .redondo--inicial {
+  color: var(--principal-texto);
+}
+
+[data-estilo='neumorfismo'] .barra-lugar {
+  padding: 12px 12px 10px;
+  background: linear-gradient(var(--fondo) 72%, transparent);
+}
+
+[data-estilo='neumorfismo'] .barra {
+  padding: 8px 10px 8px 22px;
+  border-radius: 999px;
+  background: var(--fondo);
+  box-shadow: var(--alto);
+}
+
+[data-estilo='neumorfismo'] .barra[data-abierta] .barra__categorias {
+  right: 0;
+  left: 0;
+}
+
+[data-estilo='neumorfismo'] :is(.barra[data-abierta] .barra__categorias, .cuenta__menu) {
+  background: var(--fondo);
+  box-shadow: var(--alto);
+}
+
+[data-estilo='neumorfismo'] .pagina {
+  padding-top: 16px;
+}
+
+[data-estilo='neumorfismo'] .banner__riel {
+  margin: -20px calc(var(--aire) * -1);
+}
+
+[data-estilo='neumorfismo'] .banner__parada {
+  padding: 20px var(--aire);
+}
+
+[data-estilo='neumorfismo'] .banner__controles {
+  margin-top: 24px;
+}
+
+[data-estilo='neumorfismo'] .lamina__titulo {
+  color: var(--tono-texto);
+}
+
+[data-estilo='neumorfismo'] .lamina--contain .lamina__figura::before {
+  content: '';
+  position: absolute;
+  width: min(276px, 80%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: var(--hondo);
+}
+
+[data-estilo='neumorfismo'] .fichas {
+  padding-block: 10px 20px;
+  margin-bottom: 10px;
+}
+
+[data-estilo='neumorfismo'] .grilla {
+  gap: 22px 18px;
+}
+
+[data-estilo='neumorfismo'] .producto__foto {
+  margin: 10px 10px 0;
+  border-radius: 20px;
+  box-shadow: var(--hondo-chico);
+}
+
+[data-estilo='neumorfismo'] :is(.boton:not(.boton--segundo), .producto__sumar) {
+  box-shadow:
+    -4px -4px 10px var(--luz),
+    4px 5px 12px var(--sombra),
+    inset 0 1px 1px rgb(255 255 255 / 0.28),
+    inset 0 -2px 4px rgb(0 0 0 / 0.16);
+}
+
+[data-estilo='neumorfismo'] :is(.boton:not(.boton--segundo), .producto__sumar):active:not(:disabled) {
+  box-shadow:
+    inset 3px 3px 8px rgb(0 0 0 / 0.35),
+    inset -2px -2px 6px rgb(255 255 255 / 0.18);
+  transform: none;
+}
+
+[data-estilo='neumorfismo'] .galeria__grande {
+  box-shadow: var(--hondo);
+}
+
+[data-estilo='neumorfismo'] .linea-carrito__foto {
+  background: var(--fondo);
+  box-shadow: var(--hondo-chico);
+}
+
+[data-estilo='neumorfismo'] .producto--esqueleto {
+  box-shadow: var(--hondo-chico);
+}
+
+[data-estilo='neumorfismo'] .banner__puntos button::before {
+  background: var(--sombra);
+}
+
+[data-estilo='neumorfismo'] .banner__puntos button[aria-current]::before {
+  background: var(--principal-texto);
+}
+
+@media (hover: hover) {
+  [data-estilo='neumorfismo'] .producto {
+    transition: box-shadow 0.3s ease;
+  }
+
+  [data-estilo='neumorfismo'] .producto:hover {
+    box-shadow:
+      -9px -9px 20px var(--luz),
+      10px 10px 24px var(--sombra);
+  }
+
+  [data-estilo='neumorfismo'] .barra__categorias > a:not(.active):hover,
+  [data-estilo='neumorfismo'] .cuenta__menu :is(a, button):hover {
+    background: var(--superficie-alta);
+  }
+}
+
+@container tienda (min-width: 640px) {
+  [data-estilo='neumorfismo'] .lamina--contain .lamina__figura::before {
+    width: min(400px, 92%);
+  }
+}
+
+@container tienda (min-width: 900px) {
+  [data-estilo='neumorfismo'] .grilla {
+    gap: 30px 26px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  [data-estilo='neumorfismo']
+    :is(
+      .producto,
+      .redondo,
+      .fichas > *,
+      .opcion__valores span,
+      .boton,
+      .buscador__campo,
+      .buscador select,
+      .campo-tienda input,
+      .campo-tienda textarea,
+      .contador
+    ) {
+    outline: 1px solid var(--texto);
+  }
+}

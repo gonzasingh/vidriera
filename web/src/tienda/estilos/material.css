@@ -1,0 +1,137 @@
+.tienda[data-estilo='material'] {
+  --fuente: 'Google Sans Flex Variable', system-ui, sans-serif;
+  --radio: 28px;
+  --radio-banner: 40px;
+  --radio-campo: 999px;
+  --peso-titulo: 750;
+  --filo: 0 solid transparent;
+  --flor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg%3E%3Ccircle cx='50' cy='50' r='38'/%3E%3Ccircle cx='86' cy='50' r='13'/%3E%3Ccircle cx='81.200' cy='68' r='13'/%3E%3Ccircle cx='68' cy='81.200' r='13'/%3E%3Ccircle cx='50' cy='86' r='13'/%3E%3Ccircle cx='32' cy='81.200' r='13'/%3E%3Ccircle cx='18.800' cy='68' r='13'/%3E%3Ccircle cx='14' cy='50' r='13'/%3E%3Ccircle cx='18.800' cy='32' r='13'/%3E%3Ccircle cx='32' cy='18.800' r='13'/%3E%3Ccircle cx='50' cy='14' r='13'/%3E%3Ccircle cx='68' cy='18.800' r='13'/%3E%3Ccircle cx='81.200' cy='32' r='13'/%3E%3C/g%3E%3C/svg%3E");
+  font-variation-settings: 'ROND' 100;
+}
+
+[data-estilo='material'] .lamina {
+  background: var(--tono);
+  color: var(--sobre-tono);
+}
+
+[data-estilo='material'] .lamina__titulo {
+  font-weight: 800;
+}
+
+[data-estilo='material'] .lamina--contain .lamina__figura::before {
+  content: '';
+  position: absolute;
+  width: min(292px, 84%);
+  aspect-ratio: 1;
+  background: var(--tono-suave);
+  -webkit-mask: var(--flor) center / contain no-repeat;
+  mask: var(--flor) center / contain no-repeat;
+  animation: gira 70s linear infinite;
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-estilo='material'] .lamina .boton--banner,
+.tienda[data-estilo='material'] .lamina a.boton--banner {
+  background: var(--tono-suave);
+  color: var(--sobre-tono-suave);
+}
+
+[data-estilo='material'] .boton:active:not(:disabled),
+[data-estilo='material'] .redondo:active {
+  border-radius: 14px;
+  transform: none;
+}
+
+[data-estilo='material'] .barra-lugar {
+  background: var(--fondo);
+}
+
+[data-estilo='material'] .fichas > [aria-current] {
+  border-radius: 14px;
+}
+
+[data-estilo='material'] .producto {
+  background: var(--superficie);
+}
+
+[data-estilo='material'] .producto__foto {
+  background: var(--principal-suave);
+  transition: border-radius 0.45s var(--salida);
+}
+
+[data-estilo='material'] .producto:nth-child(3n + 2) .producto__foto {
+  background: var(--acento-suave);
+}
+
+[data-estilo='material'] .producto:nth-child(3n) .producto__foto {
+  background: var(--secundario-suave);
+}
+
+[data-estilo='material'] .producto__sumar {
+  width: 48px;
+  height: 48px;
+  border-radius: 0;
+  -webkit-mask: var(--flor) center / contain no-repeat;
+  mask: var(--flor) center / contain no-repeat;
+  transition:
+    transform 0.6s var(--salida),
+    background-color 0.2s ease;
+}
+
+[data-estilo='material'] .producto__sumar:focus-visible {
+  background: var(--texto);
+}
+
+[data-estilo='material'] .producto__sumar[data-sumado] {
+  transform: rotate(90deg);
+}
+
+[data-estilo='material'] .producto__sumar[data-sumado] svg {
+  transform: rotate(-90deg);
+}
+
+[data-estilo='material'] .galeria__grande {
+  background: var(--principal-suave);
+}
+
+[data-estilo='material'] .opcion__valores input:checked + span {
+  border-radius: 999px;
+}
+
+[data-estilo='material'] :is(.linea-carrito, .resumen) {
+  background: var(--superficie);
+}
+
+[data-estilo='material'] .pie__datos {
+  background: var(--secundario-suave);
+  color: var(--sobre-secundario-suave);
+}
+
+[data-estilo='material'] .pie__datos :is(dd, svg) {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  [data-estilo='material'] .producto:hover .producto__foto {
+    border-radius: 56px;
+  }
+
+  [data-estilo='material'] .producto__sumar:hover {
+    transform: rotate(60deg);
+  }
+
+  [data-estilo='material'] .producto__sumar:hover svg {
+    transform: rotate(-60deg);
+  }
+}
+
+@container tienda (min-width: 640px) {
+  [data-estilo='material'] .lamina--contain .lamina__figura::before {
+    width: min(450px, 100%);
+  }
+}

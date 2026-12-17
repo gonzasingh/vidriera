@@ -1,0 +1,132 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+const VERSION = process.env.META_GRAPH_VERSION || 'v24.0'
+const BASE = `https://graph.facebook.com/${VERSION}`
+
+const FOTO = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/
+
+export const firmaValida = (cuerpo, firma, secreto) => {
+  if (!secreto || typeof firma !== 'string') return false
+  const esperada = Buffer.from(`sha256=${createHmac('sha256', secreto).update(cuerpo).digest('hex')}`)
+  const recibida = Buffer.from(firma)
+  return esperada.length === recibida.length && timingSafeEqual(esperada, recibida)
+}
+
+export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
+  const llamar = async (ruta, token, opciones = {}) => {
+    const respuesta = await pedir(`${BASE}/${ruta}`, {
+      ...opciones,
+      headers: { Authorization: `Bearer ${token}`, ...opciones.headers },
+    })
+    const json = await respuesta.json().catch(() => ({}))
+    if (!respuesta.ok) {
+      const e = json.error ?? {}
+      throw new Error(`Meta respondió: ${e.error_data?.details ?? e.message ?? `error ${respuesta.status}`}`)
+    }
+    return json
+  }
+
+  const tokenDe = async (tienda) => {
+    const snap = await db.doc(`tiendas/${tienda.id}/privado/meta`).get()
+    if (!snap.exists) throw new Error('Falta conectar el número con la API de Meta')
+    return cofre.abrir(snap.data().token)
+  }
+
+  const subirFoto = async (numero, token, foto) => {
+    const [, mime, datos] = FOTO.exec(foto)
+    const formulario = new FormData()
+    formulario.append('messaging_product', 'whatsapp')
+    formulario.append('file', new Blob([Buffer.from(datos, 'base64')], { type: mime }), `foto.${mime.split('/')[1]}`)
+    return (await llamar(`${numero}/media`, token, { method: 'POST', body: formulario })).id
+  }
+
+  const mensajeDe = async (numero, token, { texto, foto }) => {
+    const subible = FOTO.exec(foto ?? '')?.[1]
+    if (subible === 'image/jpeg' || subible === 'image/png') {
+      return { type: 'image', image: { id: await subirFoto(numero, token, foto), caption: texto } }
+    }
+    if (/^https:\/\//.test(foto ?? '')) return { type: 'image', image: { link: foto, caption: texto } }
+    return { type: 'text', text: { body: texto, preview_url: true } }
+  }
+
+  async function enviar(tienda, telefono, mensajes) {
+    const token = await tokenDe(tienda)
+    const numero = tienda.whatsapp.phoneNumberId
+    for (const mensaje of mensajes) {
+      await llamar(`${numero}/messages`, token, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: telefono,
+          ...(await mensajeDe(numero, token, mensaje)),
+        }),
+      })
+    }
+  }
+
+  async function comprobar(phoneNumberId, token) {
+    const { display_phone_number: numero } = await llamar(`${phoneNumberId}?fields=display_phone_number`, token)
+    return numero ?? ''
+  }
+
+  async function bajarArchivo(tienda, id) {
+    const token = await tokenDe(tienda)
+    const { url, mime_type: mime } = await llamar(id, token)
+    const respuesta = await pedir(url, { headers: { Authorization: `Bearer ${token}` } })
+    if (!respuesta.ok) throw new Error('No se pudo bajar el archivo')
+    return { mime: mime.split(';')[0], datos: Buffer.from(await respuesta.arrayBuffer()).toString('base64') }
+  }
+
+  async function recibir(cuerpo, agente) {
+    const cambios = (cuerpo.entry ?? []).flatMap((e) => e.changes ?? []).map((c) => c.value ?? {})
+    for (const { metadata, contacts = [], messages = [] } of cambios) {
+      if (messages.length === 0) continue
+      const snap = await db
+        .collection('tiendas')
+        .where('whatsapp.phoneNumberId', '==', metadata?.phone_number_id ?? '')
+        .limit(1)
+        .get()
+      if (snap.empty) continue
+      const tienda = { id: snap.docs[0].id, ...snap.docs[0].data() }
+      for (const m of messages) {
+        const visto = db.collection('tiendas').doc(tienda.id).collection('recibidos').doc(m.id.replaceAll('/', '_'))
+        const nuevo = await visto.create({ creado: FieldValue.serverTimestamp() }).then(
+          () => true,
+          () => false,
+        )
+        if (!nuevo) continue
+        const archivo = m.image?.id ?? m.audio?.id
+        const adjunto = archivo ? await bajarArchivo(tienda, archivo).catch(() => null) : null
+        const { mensajes } = await agente.atender({
+          tiendaId: tienda.id,
+          telefono: m.from,
+          nombre: contacts.find((c) => c.wa_id === m.from)?.profile?.name ?? '',
+          texto: m.text?.body ?? m.image?.caption ?? (adjunto ? '' : '[archivo]'),
+          adjunto,
+        })
+        if (mensajes.length > 0) await enviar(tienda, m.from, mensajes)
+      }
+    }
+  }
+
+  async function despachar(tienda) {
+    const salida = await db
+      .collection('tiendas')
+      .doc(tienda.id)
+      .collection('salida')
+      .where('estado', '==', 'pendiente')
+      .limit(20)
+      .get()
+    for (const doc of salida.docs) {
+      try {
+        await enviar(tienda, doc.data().telefono, [doc.data()])
+        await doc.ref.update({ estado: 'enviado' })
+      } catch (e) {
+        await doc.ref.update({ estado: 'fallido', error: e.message.slice(0, 300) })
+      }
+    }
+  }
+
+  return { enviar, comprobar, recibir, despachar }
+}

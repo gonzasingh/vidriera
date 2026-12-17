@@ -1,0 +1,100 @@
+import { useLayoutEffect, useState } from 'react'
+import { Link, Navigate } from 'react-router-dom'
+import { useAuth } from '../contexto/Sesion'
+import { entrarComo } from '../firebase/sdk'
+import Cargando from '../marca/Cargando'
+import Marca from '../marca/Marca'
+import { MARCA } from '../marca/contacto'
+import { USA_MEMORIA } from '../modo'
+import { Campo } from '../panel/ui'
+import { mensajeErrorAuth } from '../utiles/erroresAuth'
+import '../panel/panel.css'
+import '../panel/propio.css'
+import './admin.css'
+
+export const destinoDe = (user) => {
+  if (user?.rol === 'admin') return '/admin'
+  return user?.tiendaId ? `/${user.tiendaId}/panel` : null
+}
+
+export default function Ingresar() {
+  const { user, loading, login, logout } = useAuth()
+  const [usuario, setUsuario] = useState('')
+  const [clave, setClave] = useState('')
+  const [estado, setEstado] = useState({ ocupado: false, error: '' })
+
+  useLayoutEffect(() => {
+    document.title = `Ingresar a ${MARCA}`
+  }, [])
+
+  if (loading) return <Cargando />
+  const destino = destinoDe(user)
+  if (destino) return <Navigate to={destino} replace />
+
+  const enviar = async (e) => {
+    e.preventDefault()
+    setEstado({ ocupado: true, error: '' })
+    try {
+      await login(usuario, clave)
+    } catch (err) {
+      setEstado({ ocupado: false, error: mensajeErrorAuth(err).replace('El email', 'El usuario') })
+    }
+  }
+
+  return (
+    <main className="panel ingresar">
+      <Link to="/">
+        <Marca tam={44} />
+      </Link>
+      <h1 className="panel__titulo">Entrá a tu panel</h1>
+      {user ? (
+        <div className="formulario">
+          <p>La cuenta {user.email} no administra ninguna tienda.</p>
+          <button type="button" className="btn" onClick={logout}>
+            Entrar con otra
+          </button>
+        </div>
+      ) : (
+        <form className="formulario" onSubmit={enviar}>
+          <Campo etiqueta="Usuario">
+            <input
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={usuario}
+              onChange={(e) => setUsuario(e.target.value)}
+            />
+          </Campo>
+          <Campo etiqueta="Contraseña">
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+            />
+          </Campo>
+          {estado.error && (
+            <p className="aviso aviso--error" role="alert">
+              {estado.error}
+            </p>
+          )}
+          <button className="btn" disabled={estado.ocupado}>
+            {estado.ocupado ? 'Entrando…' : 'Entrar'}
+          </button>
+          {USA_MEMORIA && (
+            <div className="acciones">
+              <button type="button" className="btn btn--suave btn--chico" onClick={() => entrarComo('dueño')}>
+                Probar como cliente
+              </button>
+              <button type="button" className="btn btn--suave btn--chico" onClick={() => entrarComo('admin')}>
+                Probar como cuenta maestra
+              </button>
+            </div>
+          )}
+        </form>
+      )}
+    </main>
+  )
+}

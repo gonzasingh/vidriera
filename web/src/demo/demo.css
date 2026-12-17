@@ -1,0 +1,32 @@
+.barra-demo {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 6px 10px;
+  background: var(--tinta);
+  scrollbar-width: none;
+}
+
+.barra-demo a {
+  flex: none;
+  padding: 9px 13px;
+  border-radius: 999px;
+  color: #d5d9ea;
+  font-family: var(--fuente-propia);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.barra-demo a.active {
+  background: var(--cartel);
+  color: var(--tinta);
+}
+
+@media (min-width: 560px) {
+  .barra-demo {
+    justify-content: center;
+  }
+}

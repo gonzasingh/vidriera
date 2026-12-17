@@ -1,0 +1,135 @@
+:root {
+  --marca: #1d3fbb;
+  --marca-oscura: #142c86;
+  --marca-clara: #9db1f5;
+  --marca-suave: #dfe6fd;
+  --marca-fondo: #eef2fe;
+  --cartel: #ffcf24;
+  --acento: #ffcf24;
+  --acento-suave: #fff1bd;
+  --tinta: #14172b;
+  --papel: #f5f6f8;
+  --blanco: #ffffff;
+  --borde: #d9dce6;
+  --texto: var(--tinta);
+  --texto-suave: #565b73;
+  --ok: #17693a;
+  --ok-fondo: #e3f4e9;
+  --error: #b3261e;
+  --error-fondo: #fdecea;
+  --radio: 20px;
+  --sombra: 0 10px 30px rgb(20 23 43 / 0.1);
+  --fuente-propia: 'Archivo Variable', system-ui, sans-serif;
+  --salida: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--blanco);
+  color: var(--tinta);
+  font-family: var(--fuente-propia);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+.marca-propia {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--tinta);
+  font-family: var(--fuente-propia);
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+}
+
+.cargando {
+  display: grid;
+  place-items: center;
+  min-height: 70dvh;
+}
+
+.cargando__toldo {
+  width: 72px;
+  height: 30px;
+  border-radius: 4px 4px 0 0;
+  background: repeating-linear-gradient(90deg, currentColor 0 12px, transparent 12px 24px);
+  opacity: 0.35;
+  -webkit-mask:
+    radial-gradient(circle 6px at 6px 18px, #000 98%, transparent) 0 0 / 12px 100%,
+    linear-gradient(#000 0 0) 0 0 / 100% 18px no-repeat;
+  mask:
+    radial-gradient(circle 6px at 6px 18px, #000 98%, transparent) 0 0 / 12px 100%,
+    linear-gradient(#000 0 0) 0 0 / 100% 18px no-repeat;
+  animation: toldo 0.9s linear infinite;
+}
+
+@keyframes toldo {
+  to {
+    background-position: 24px 0;
+  }
+}
+
+.aviso-pantalla {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  justify-items: center;
+  min-height: 80dvh;
+  padding: 24px;
+  text-align: center;
+}
+
+.aviso-pantalla h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.aviso-pantalla p {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--texto-suave);
+  line-height: 1.5;
+}
+
+.aviso-pantalla a {
+  color: var(--marca);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cargando__toldo {
+    animation: none;
+  }
+}

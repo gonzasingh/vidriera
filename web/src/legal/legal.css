@@ -1,0 +1,41 @@
+.legal {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 22px 20px 80px;
+  font-family: var(--fuente-propia);
+  font-size: 1.04rem;
+  line-height: 1.6;
+}
+
+.legal a {
+  color: var(--marca);
+}
+
+.legal > a {
+  text-decoration: none;
+}
+
+.legal h1 {
+  margin: 48px 0 8px;
+  font-size: clamp(2.1rem, 1.6rem + 2vw, 3rem);
+  font-stretch: 110%;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.legal h2 {
+  margin: 36px 0 8px;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
+
+.legal p {
+  margin: 0;
+}
+
+.legal ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.2em;
+}
