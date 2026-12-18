@@ -37,6 +37,7 @@ export function crearOperaciones({
   direccion = '',
   meta = null,
   comprobarClave = verificarClave,
+  esClaveMaestra = async () => false,
 }) {
   const pedidos = crearPedidos({ db, FieldValue, fallar })
   const agente = crearAgente({
@@ -147,6 +148,19 @@ export function crearOperaciones({
     agente,
     pedidos,
     operaciones: {
+      async prepararMaestra(d) {
+        const clave = String(d.clave ?? '')
+        if (clave.length < CLAVE_MINIMA || clave.length > 100 || !(await esClaveMaestra(clave))) return { ok: false }
+        const email = correoDe(USUARIO_ADMIN)
+        let cuenta = await cuentaDe(email)
+        if (cuenta) await auth.updateUser(cuenta.uid, { password: clave })
+        else cuenta = await auth.createUser({ email, password: clave, displayName: 'Cuenta maestra' })
+        await db
+          .doc(`usuarios/${cuenta.uid}`)
+          .set({ tiendaId: '*', rol: 'admin', usuario: USUARIO_ADMIN, nombre: 'Cuenta maestra', email })
+        return { ok: true }
+      },
+
       async crearTienda(d, quien) {
         await exigirAdmin(quien)
         const id = String(d.tiendaId ?? '')

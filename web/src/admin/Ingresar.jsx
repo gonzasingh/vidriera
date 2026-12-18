@@ -7,10 +7,20 @@ import Marca from '../marca/Marca'
 import { MARCA } from '../marca/contacto'
 import { USA_MEMORIA } from '../modo'
 import { Campo } from '../panel/ui'
+import { prepararMaestra } from '../servicios/tienda'
 import { mensajeErrorAuth } from '../utiles/erroresAuth'
+import { USUARIO_ADMIN } from '../../../compartido/tienda.js'
 import '../panel/panel.css'
 import '../panel/propio.css'
 import './admin.css'
+
+const prepararSiEsMaestra = async (usuario, clave) => {
+  if (USA_MEMORIA || usuario.trim().toLowerCase() !== USUARIO_ADMIN) return false
+  return prepararMaestra({ clave }).then(
+    (r) => Boolean(r?.ok),
+    () => false,
+  )
+}
 
 export const destinoDe = (user) => {
   if (user?.rol === 'admin') return '/admin'
@@ -37,6 +47,13 @@ export default function Ingresar() {
     try {
       await login(usuario, clave)
     } catch (err) {
+      if (await prepararSiEsMaestra(usuario, clave)) {
+        try {
+          return await login(usuario, clave)
+        } catch {
+          // Sigue con el error original
+        }
+      }
       setEstado({ ocupado: false, error: mensajeErrorAuth(err).replace('El email', 'El usuario') })
     }
   }

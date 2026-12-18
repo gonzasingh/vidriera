@@ -48,6 +48,7 @@ export const crearTienda = llamar('crearTienda')
 export const definirAcceso = llamar('definirAcceso')
 export const eliminarTienda = llamar('eliminarTienda')
 export const pedirTienda = llamar('pedirTienda')
+export const prepararMaestra = llamar('prepararMaestra')
 
 export const obtenerDatosEnvio = async (uid) => {
   const d = await getDoc(doc(db, 'compradores', uid))

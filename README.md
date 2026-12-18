@@ -34,15 +34,15 @@ Sin `.env` arranca con datos de ejemplo en memoria y un Gemini simulado.
 2. Publicá las reglas: `firebase deploy --only firestore`.
 3. Registrá una app web y copiá sus datos en `web/.env` (plantilla: `web/.env.ejemplo`).
 4. Bajá una clave de cuenta de servicio (Configuración del proyecto › Cuentas de servicio) y guardala como `clave-firebase.json` en la raíz. No se sube al repo.
-5. Creá tu cuenta maestra. Te pide la contraseña sin mostrarla:
+5. Tu cuenta maestra se crea sola: cargá `CLAVE_MAESTRA` en Vercel (paso 6) y entrá en `/ingresar` con el usuario `admin` y esa contraseña. La primera vez la crea; si después cambiás la variable, la próxima vez que entres con la nueva se actualiza. Una vez adentro podés borrar la variable: la cuenta queda.
+
+   También se puede crear desde tu compu, sin la variable:
 
    ```
    cd api
    npm install
    GOOGLE_APPLICATION_CREDENTIALS=../clave-firebase.json node herramientas/crear-maestra.js
    ```
-
-   El usuario es `admin`. Para cambiar la contraseña, volvé a correrlo.
 
 6. En Vercel importá el repo y cargá:
 
@@ -51,10 +51,24 @@ Sin `.env` arranca con datos de ejemplo en memoria y un Gemini simulado.
    | `VITE_FIREBASE_*` | Los cuatro de `web/.env` |
    | `FIREBASE_SERVICE_ACCOUNT` | El contenido de `clave-firebase.json` |
    | `CLAVE_CIFRADO` | Un texto al azar de 32 caracteres o más. Cifra las claves de Gemini y de Meta: si lo cambiás, cada cliente tiene que volver a cargarlas |
+   | `CLAVE_MAESTRA` | La contraseña de tu cuenta `admin`, de 8 caracteres o más |
+
+   Después de cargar o cambiar variables hay que volver a publicar: Deployments › los tres puntos del último › Redeploy.
 
 7. En Firebase › Authentication › Configuración › Dominios autorizados sumá el dominio de Vercel.
 
 El plan Hobby de Vercel es solo para uso no comercial.
+
+### Si algo falla
+
+Abrí `https://tu-dominio/api/estado`. Dice si llega a Firestore y qué variables faltan:
+
+| Dice | Qué hacer |
+| --- | --- |
+| `Falta FIREBASE_SERVICE_ACCOUNT en Vercel` | Cargala con el contenido de `clave-firebase.json` y volvé a publicar |
+| `está mal copiada` | Pegá el archivo `.json` entero, desde la primera `{` hasta la última `}` |
+| `No existe la base de Firestore` | Creala en Firebase › Firestore Database |
+| `firestore: ok` | El servidor está bien. Si el formulario sigue fallando, mirá Vercel › Logs |
 
 Para correr la API en tu compu: `api/.env.ejemplo` a `api/.env` y `npm run dev` en `api/` junto con la web.
 
