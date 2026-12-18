@@ -119,6 +119,22 @@
   box-shadow: var(--hondo-chico);
 }
 
+[data-estilo='neumorfismo'] .producto__sumar {
+  margin: 18px;
+}
+
+[data-estilo='neumorfismo'] .presentacion__sello {
+  background: var(--fondo);
+  box-shadow: var(--hondo);
+  color: var(--principal-texto);
+}
+
+@container tienda (min-width: 640px) {
+  [data-estilo='neumorfismo'] .producto__sumar {
+    margin: 0 10px 12px 0;
+  }
+}
+
 [data-estilo='neumorfismo'] :is(.boton:not(.boton--segundo), .producto__sumar) {
   box-shadow:
     -4px -4px 10px var(--luz),

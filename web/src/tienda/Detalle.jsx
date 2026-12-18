@@ -56,7 +56,7 @@ function Galeria({ producto }) {
 function Opcion({ opcion, valor, onElegir }) {
   const nombre = useId()
   return (
-    <fieldset className="opcion">
+    <fieldset className="opcion" data-opcion={opcion.id}>
       <legend>{opcion.label}</legend>
       <div className="opcion__valores">
         {opcion.choices.map((c) => (
@@ -84,7 +84,14 @@ function Ficha({ producto }) {
   const unidades = Math.min(cantidad, Math.max(1, disponible))
 
   const agregar = () => {
-    if (faltan.length > 0) return setIntento(true)
+    if (faltan.length > 0) {
+      setIntento(true)
+      const primera = document.querySelector(`[data-opcion="${CSS.escape(faltan[0].id)}"]`)
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+      primera?.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'center' })
+      primera?.querySelector('input')?.focus({ preventScroll: true })
+      return
+    }
     const selection = producto.options.map((o) => ({ label: o.label, value: elecciones[o.id] }))
     addItem({ ...producto, selection }, unidades)
     setAgregado({ cantidad: unidades, detalle: selection.map((s) => s.value).join(', ') })
@@ -140,17 +147,17 @@ function Ficha({ producto }) {
               onElegir={(v) => setElecciones((e) => ({ ...e, [o.id]: v }))}
             />
           ))}
+          {intento && faltan.length > 0 && (
+            <p className="nota nota--error" role="alert">
+              Falta elegir {faltan.map((f) => f.label.toLowerCase()).join(' y ')}.
+            </p>
+          )}
           <div className="detalle__compra">
             <Contador valor={unidades} maximo={disponible} onCambiar={setCantidad} nombre={producto.name} />
             <button type="button" className="boton boton--grande" onClick={agregar}>
               Agregar al carrito
             </button>
           </div>
-          {intento && faltan.length > 0 && (
-            <p className="nota nota--error" role="alert">
-              Falta elegir {faltan.map((f) => f.label.toLowerCase()).join(' y ')}.
-            </p>
-          )}
           <p className="nota">
             {producto.stock <= 5 ? `Quedan ${producto.stock}.` : `Hay ${producto.stock} en stock.`}
             {enCarrito > 0 && ` Tenés ${enCarrito} en el carrito.`}
