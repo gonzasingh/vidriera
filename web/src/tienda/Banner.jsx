@@ -33,7 +33,7 @@ function Boton({ slide }) {
   )
 }
 
-export function Lamina({ slide, titulo: Titulo = 'h2' }) {
+export function Lamina({ slide, titulo: Titulo = 'h2', prioridad }) {
   return (
     <article className={`lamina lamina--${slide.theme} ${slide.image ? `lamina--${slide.imageFit}` : 'lamina--sola'}`}>
       <div className="lamina__texto">
@@ -43,7 +43,12 @@ export function Lamina({ slide, titulo: Titulo = 'h2' }) {
       </div>
       {slide.image && (
         <div className="lamina__figura">
-          <img src={slide.image} alt={slide.imageAlt} />
+          <img
+            src={slide.image}
+            alt={slide.imageAlt}
+            fetchPriority={prioridad}
+            loading={prioridad === 'high' ? undefined : 'lazy'}
+          />
         </div>
       )}
     </article>
@@ -90,7 +95,7 @@ export default function Banner({ slides }) {
       >
         {slides.map((slide, i) => (
           <div key={slide.id} className="banner__parada" inert={i !== actual}>
-            <Lamina slide={slide} titulo={i === 0 ? 'h1' : 'h2'} />
+            <Lamina slide={slide} titulo={i === 0 ? 'h1' : 'h2'} prioridad={i === 0 ? 'high' : 'low'} />
           </div>
         ))}
       </div>

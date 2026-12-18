@@ -1,5 +1,6 @@
 import { ArrowRightIcon, CheckIcon, SealCheckIcon, WhatsappLogoIcon } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { muestra } from '../demo/datos'
 import Marca from '../marca/Marca'
@@ -42,46 +43,99 @@ function Salto({ a, children, ...resto }) {
 
 const bajar = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
 
+function Escala({ ancho, className, children }) {
+  const caja = useRef(null)
+  useLayoutEffect(() => {
+    const el = caja.current
+    const ajustar = () => el.clientWidth && el.style.setProperty('--escala', el.clientWidth / ancho)
+    ajustar()
+    const observador = new ResizeObserver(ajustar)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [ancho])
+  return (
+    <div className={`escala ${className}`} ref={caja} style={{ '--ancho': `${ancho}px` }}>
+      {children}
+    </div>
+  )
+}
+
 function Probador() {
   const [estilo, setEstilo] = useState('material')
   const [paleta, setPaleta] = useState('ejemplo')
   const tienda = { ...muestra.tienda, estilo, colores: ORDEN[paleta].colores }
+  const vista = { tienda, categorias: muestra.categorias, productos: muestra.productos, banner: muestra.banners[0] }
+  const escena = useRef(null)
+  const cambiar = (accion) => {
+    const el = escena.current
+    if (!el?.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return accion()
+    el.startViewTransition(() => flushSync(accion)).ready.catch(() => {})
+  }
   return (
     <div className="probador">
-      <div className="probador__toldo" aria-hidden="true" />
-      <Muestra
-        className="probador__vidrio"
-        tienda={tienda}
-        categorias={muestra.categorias}
-        productos={muestra.productos}
-        banner={muestra.banners[0]}
-      />
       <div className="probador__controles">
-        <div className="probador__estilos" role="radiogroup" aria-label="Estilo de la tienda">
-          {Object.entries(ESTILOS).map(([id, e]) => (
-            <label key={id}>
-              <input type="radio" name="estilo-home" checked={estilo === id} onChange={() => setEstilo(id)} />
-              <span>{e.nombre.replace(' Expressive', '')}</span>
-            </label>
-          ))}
+        <fieldset className="probador__estilos">
+          <legend>Estilo</legend>
+          <div className="probador__opciones">
+            {Object.entries(ESTILOS).map(([id, e]) => (
+              <label key={id}>
+                <input
+                  type="radio"
+                  name="estilo-home"
+                  value={id}
+                  checked={estilo === id}
+                  onChange={() => cambiar(() => setEstilo(id))}
+                />
+                <b>{e.nombre.replace(' Expressive', '')}</b>
+                <span>{e.detalle}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="probador__paletas">
+          <legend>Colores</legend>
+          <div className="probador__opciones">
+            {Object.entries(ORDEN).map(([id, p]) => (
+              <label key={id}>
+                <input
+                  type="radio"
+                  name="paleta-home"
+                  value={id}
+                  checked={paleta === id}
+                  onChange={() => cambiar(() => setPaleta(id))}
+                />
+                <span
+                  aria-hidden="true"
+                  style={{
+                    background: `conic-gradient(from 225deg, ${p.colores.principal} 0 50%, ${p.colores.secundario} 0 75%, ${p.colores.acento} 0)`,
+                  }}
+                />
+                {p.nombre}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Salto a={`/${ID_EJEMPLO}`} className="probador__abrir">
+          Abrir la tienda de ejemplo
+          <ArrowRightIcon size={18} weight="bold" />
+        </Salto>
+      </div>
+      <div className="probador__escena" ref={escena}>
+        <div className="navegador">
+          <div className="navegador__barra" aria-hidden="true">
+            <span className="navegador__puntos" />
+            <span className="navegador__url">
+              {window.location.host}/{ID_EJEMPLO}
+            </span>
+          </div>
+          <Escala ancho={1200} className="navegador__vista">
+            <Muestra {...vista} cantidad={8} />
+          </Escala>
         </div>
-        <div className="probador__paletas" role="radiogroup" aria-label="Colores de la tienda">
-          {Object.entries(ORDEN).map(([id, p]) => (
-            <label key={id}>
-              <input
-                type="radio"
-                name="paleta-home"
-                checked={paleta === id}
-                onChange={() => setPaleta(id)}
-                aria-label={p.nombre}
-              />
-              <span
-                style={{
-                  background: `conic-gradient(${p.colores.principal} 0 40%, ${p.colores.secundario} 0 60%, ${p.colores.acento} 0 78%, ${p.colores.fondo} 0)`,
-                }}
-              />
-            </label>
-          ))}
+        <div className="probador__celular" aria-hidden="true">
+          <Escala ancho={375} className="probador__celular-pantalla">
+            <Muestra {...vista} />
+          </Escala>
         </div>
       </div>
     </div>
@@ -133,29 +187,31 @@ function Vitrina() {
           <Probador />
         </div>
         <div className="baldosa baldosa--pedido">
-          <h3>El pedido te llega escrito</h3>
-          <p>
-            Tu cliente elige, carga sus datos y toca un botón. A tu WhatsApp llega esto, con el stock ya reservado. Vos
-            coordinás el pago y el envío.
-          </p>
-          <ul>
-            {[
-              'Se puede comprar sin crear una cuenta',
-              'El total se calcula con tus precios, no se puede alterar',
-              'Si se agota, no se vende de más',
-              'Precio por mayor desde la cantidad que vos pongas',
-            ].map((x) => (
-              <li key={x}>
-                <CheckIcon size={18} weight="bold" />
-                {x}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="baldosa baldosa--chat">
-          <p>
-            <ConNegritas texto={COMPRA.texto} />
-          </p>
+          <div className="baldosa__texto">
+            <h3>El pedido te llega escrito</h3>
+            <p>
+              Tu cliente elige, carga sus datos y toca un botón. A tu WhatsApp llega esto, con el stock ya reservado.
+              Vos coordinás el pago y el envío.
+            </p>
+            <ul>
+              {[
+                'Se puede comprar sin crear una cuenta',
+                'El total se calcula con tus precios, no se puede alterar',
+                'Si se agota, no se vende de más',
+                'Precio por mayor desde la cantidad que vos pongas',
+              ].map((x) => (
+                <li key={x}>
+                  <CheckIcon size={18} weight="bold" />
+                  {x}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="baldosa__chat">
+            <p>
+              <ConNegritas texto={COMPRA.texto} />
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -502,7 +558,7 @@ export default function Home() {
           </div>
           <div className="frente__lado frente__lado--izq" aria-hidden="true">
             <figure className="frente__foto">
-              <img src={campera} width="560" height="560" alt="" />
+              <img src={campera} width="560" height="560" alt="" fetchPriority="high" />
             </figure>
             <div className="ficha ficha--pedido">
               <span className="ficha__icono">
@@ -517,7 +573,7 @@ export default function Home() {
           </div>
           <div className="frente__lado frente__lado--der" aria-hidden="true">
             <figure className="frente__foto">
-              <img src={buzo} width="560" height="560" alt="" />
+              <img src={buzo} width="560" height="560" alt="" fetchPriority="high" />
             </figure>
             <figure className="frente__foto frente__foto--chica">
               <img src={gorra} width="560" height="560" alt="" />
