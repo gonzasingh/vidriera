@@ -31,8 +31,13 @@ test('un mensaje de Meta se contesta una sola vez aunque llegue repetido', async
     modelo,
     meta: (deps) => (canal = crearMeta({ ...deps, pedir })),
   })
-  await operaciones.conectarMeta({ tiendaId: 'norte', phoneNumberId: '1234567890', token: 'x'.repeat(60) }, DUENIO)
+  await operaciones.conectarMeta(
+    { tiendaId: 'norte', phoneNumberId: '1234567890', wabaId: '9876543210', token: 'x'.repeat(60) },
+    DUENIO,
+  )
   assert.equal((await leer('tiendas/norte')).whatsapp.via, 'meta')
+  assert.equal((await leer('tiendas/norte')).whatsapp.wabaId, '9876543210')
+  assert.ok(llamadas.some(([url, o]) => url.endsWith('/9876543210/subscribed_apps') && o.method === 'POST'))
   assert.ok(!(await leer('tiendas/norte/privado/meta')).token.includes('xxxx'))
 
   const cuerpo = {
@@ -88,9 +93,30 @@ test('si Meta rechaza un número argentino con 9, responde al mismo número sin 
   }
   let canal
   const { operaciones } = preparar({ meta: (deps) => (canal = crearMeta({ ...deps, pedir })) })
-  await operaciones.conectarMeta({ tiendaId: 'norte', phoneNumberId: '1234567890', token: 'x'.repeat(60) }, DUENIO)
+  await operaciones.conectarMeta(
+    { tiendaId: 'norte', phoneNumberId: '1234567890', wabaId: '9876543210', token: 'x'.repeat(60) },
+    DUENIO,
+  )
   const tienda = { id: 'norte', whatsapp: { phoneNumberId: '1234567890' } }
   await canal.enviar(tienda, '5493834551234', [{ texto: 'Hola' }, { texto: '¿Qué talle?' }])
   assert.deepEqual(destinos, ['5493834551234', '543834551234', '543834551234'])
   await assert.rejects(canal.enviar(tienda, '549383455', [{ texto: 'Hola' }]), /#131030/)
+})
+
+test('al conectar se suscribe la cuenta y se ve adónde manda Meta los avisos', async () => {
+  const pedir = async (url) =>
+    url.includes('webhook_configuration')
+      ? respuesta({
+          webhook_configuration: {
+            application: 'https://tuvidriera.test/api/whatsapp',
+            whatsapp_business_account: 'https://visor.meta.test',
+          },
+        })
+      : respuesta({ display_phone_number: '+1 555 632 9865', success: true })
+  const { operaciones, leer } = preparar({ meta: (deps) => crearMeta({ ...deps, pedir }) })
+  const datos = { tiendaId: 'norte', phoneNumberId: '1234567890', wabaId: '9876543210', token: 'x'.repeat(60) }
+  const r = await operaciones.conectarMeta(datos, DUENIO)
+  assert.equal(r.avisosA, 'https://visor.meta.test')
+  assert.equal((await leer('tiendas/norte')).whatsapp.avisosA, 'https://visor.meta.test')
+  await assert.rejects(operaciones.conectarMeta({ ...datos, wabaId: '' }, DUENIO), /cuenta de WhatsApp Business/)
 })

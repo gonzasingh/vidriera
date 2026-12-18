@@ -83,13 +83,30 @@ function PorWeb() {
 function PorMeta() {
   const { tienda } = useTienda()
   const { ocupado, error, ejecutar } = useAccion()
-  const [datos, setDatos] = useState({ phoneNumberId: tienda.whatsapp.phoneNumberId ?? '', token: '' })
+  const [datos, setDatos] = useState({
+    phoneNumberId: tienda.whatsapp.phoneNumberId ?? '',
+    wabaId: tienda.whatsapp.wabaId ?? '',
+    token: '',
+  })
   const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }))
   const conectado = tienda.whatsapp.via === 'meta' && tienda.whatsapp.conectado
+  const avisosA = tienda.whatsapp.avisosA ?? ''
+  const avisosAca = avisosA.endsWith('/api/whatsapp')
 
   return (
     <>
       {conectado && <Etiqueta tono="ok">Conectado con la API oficial</Etiqueta>}
+      {conectado && !tienda.whatsapp.wabaId && (
+        <p className="aviso aviso--error">
+          Volvé a conectar con el identificador de la cuenta de WhatsApp Business para que lleguen los mensajes.
+        </p>
+      )}
+      {conectado && avisosA && !avisosAca && (
+        <p className="aviso aviso--error">
+          Meta manda los mensajes a {avisosA} y no a este sitio. En Meta, WhatsApp, Configuración, poné
+          {` ${window.location.origin}/api/whatsapp `}como URL de devolución de llamada.
+        </p>
+      )}
       <div className="campos">
         <Campo etiqueta="Identificador del número" ayuda="En Meta for Developers, WhatsApp, Configuración de la API.">
           <input
@@ -99,6 +116,12 @@ function PorMeta() {
             onChange={cambiar('phoneNumberId')}
           />
         </Campo>
+        <Campo
+          etiqueta="Identificador de la cuenta de WhatsApp Business"
+          ayuda="En la misma pantalla, al lado del identificador del número."
+        >
+          <input inputMode="numeric" autoComplete="off" value={datos.wabaId} onChange={cambiar('wabaId')} />
+        </Campo>
         <Campo etiqueta="Token permanente" ayuda="Se guarda cifrado. No se vuelve a mostrar.">
           <input type="password" autoComplete="off" value={datos.token} onChange={cambiar('token')} />
         </Campo>
@@ -106,7 +129,7 @@ function PorMeta() {
       <button
         type="button"
         className="btn btn--suave btn--chico"
-        disabled={ocupado || !datos.token || !datos.phoneNumberId}
+        disabled={ocupado || !datos.token || !datos.phoneNumberId || !datos.wabaId}
         onClick={async () => {
           if (await ejecutar(() => conectarMeta({ tiendaId: tienda.id, ...datos })))
             setDatos((d) => ({ ...d, token: '' }))

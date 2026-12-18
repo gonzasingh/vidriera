@@ -344,15 +344,24 @@ export function crearOperaciones({
         const tienda = await exigirPro(d, quien)
         if (!meta) throw fallar('failed-precondition', 'La API de Meta no está configurada en el servidor')
         const phoneNumberId = String(d.phoneNumberId ?? '').trim()
+        const wabaId = String(d.wabaId ?? '').trim()
         const token = String(d.token ?? '').trim()
         if (!/^\d{6,30}$/.test(phoneNumberId))
           throw fallar('invalid-argument', 'El identificador del número son solo dígitos')
+        if (!/^\d{6,30}$/.test(wabaId))
+          throw fallar('invalid-argument', 'El identificador de la cuenta de WhatsApp Business son solo dígitos')
         if (token.length < 40) throw fallar('invalid-argument', 'Ese token no parece completo')
         let numero
         try {
           numero = await meta.comprobar(phoneNumberId, token)
         } catch (e) {
           throw fallar('failed-precondition', e.message)
+        }
+        let avisosA
+        try {
+          avisosA = await meta.suscribir(wabaId, phoneNumberId, token)
+        } catch (e) {
+          throw fallar('failed-precondition', `No pudimos suscribir la cuenta a los avisos. ${e.message}`)
         }
         const base = db.collection('tiendas').doc(tienda.id)
         await base
@@ -362,9 +371,11 @@ export function crearOperaciones({
         await base.update({
           'whatsapp.via': 'meta',
           'whatsapp.phoneNumberId': phoneNumberId,
+          'whatsapp.wabaId': wabaId,
+          'whatsapp.avisosA': avisosA,
           'whatsapp.conectado': true,
         })
-        return { numero }
+        return { numero, avisosA }
       },
 
       async usarWhatsAppWeb(d, quien) {

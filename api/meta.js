@@ -77,6 +77,13 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
     return numero ?? ''
   }
 
+  async function suscribir(wabaId, phoneNumberId, token) {
+    await llamar(`${wabaId}/subscribed_apps`, token, { method: 'POST' })
+    const r = await llamar(`${phoneNumberId}?fields=webhook_configuration`, token).catch(() => null)
+    const destino = r?.webhook_configuration ?? {}
+    return destino.phone_number ?? destino.whatsapp_business_account ?? destino.application ?? ''
+  }
+
   async function bajarArchivo(tienda, id) {
     const token = await tokenDe(tienda)
     const { url, mime_type: mime } = await llamar(id, token)
@@ -147,5 +154,5 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
     }
   }
 
-  return { enviar, comprobar, recibir, despachar }
+  return { enviar, comprobar, suscribir, recibir, despachar }
 }
