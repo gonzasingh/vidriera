@@ -51,23 +51,27 @@ const { operaciones, agente } = crearOperaciones({
 const app = express()
 app.disable('x-powered-by')
 
-let ultimoEstado = { vence: 0, firestore: '' }
+let ultimoEstado = { vence: 0, firestore: '', detalle: null }
 app.get('/api/estado', async (req, res) => {
   if (Date.now() > ultimoEstado.vence) {
     let firestore = problemaCuenta ?? compararProyectos(cuenta.proyecto, proyectoWeb) ?? 'ok'
+    let detalle = null
     if (firestore === 'ok') {
       try {
         await db.collection('tiendas').limit(1).get()
       } catch (e) {
         console.error('estado', e)
         firestore = diagnosticar(e, cuenta.proyecto)
+        detalle = String(e?.details || e?.message || '').slice(0, 400)
       }
     }
-    ultimoEstado = { vence: Date.now() + 60000, firestore }
+    ultimoEstado = { vence: Date.now() + 60000, firestore, detalle }
   }
   res.set('Cache-Control', 'no-store').json({
     firestore: ultimoEstado.firestore,
+    detalle: ultimoEstado.detalle,
     proyecto: cuenta.proyecto || null,
+    cuentaServicio: cuenta.datos?.client_email ?? null,
     claveCifrado: Boolean(process.env.CLAVE_CIFRADO),
     claveMaestra: Boolean(process.env.CLAVE_MAESTRA),
     meta: Boolean(process.env.META_APP_SECRET && process.env.META_VERIFY_TOKEN),
