@@ -1,33 +1,80 @@
 .panel.ingresar {
   display: grid;
-  gap: 24px;
-  align-content: center;
-  width: min(400px, calc(100% - 2.5rem));
-  min-height: 92dvh;
-  margin: 0 auto;
-  padding: 32px 0;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 12px;
+  background: #c9cbfd;
 }
 
-.ingresar > a {
+.ingresar__tarjeta {
+  display: grid;
+  gap: 22px;
+  width: min(420px, 100%);
+  padding: 32px 24px 28px;
+  border-radius: 28px;
+  background: var(--blanco);
+  box-shadow:
+    0 1px 2px rgb(20 23 43 / 0.06),
+    0 30px 60px -30px rgb(20 23 43 / 0.45);
+  transition:
+    opacity 0.4s ease,
+    translate 0.5s var(--salida);
+}
+
+@starting-style {
+  .ingresar__tarjeta {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+.ingresar__tarjeta > a {
   justify-self: start;
   text-decoration: none;
 }
 
+.ingresar__tarjeta .panel__titulo {
+  font-size: 2rem;
+}
+
 .panel.panel--admin {
-  display: block;
+  display: flow-root;
+  background: #f3f4fa;
 }
 
 .admin-barra {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: min(1120px, calc(100% - 2.5rem));
-  margin: 0 auto;
-  padding: 18px 0 0;
+  width: min(1152px, calc(100% - 24px));
+  height: 64px;
+  margin: 12px auto 0;
+  padding: 0 12px 0 18px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow:
+    0 1px 2px rgb(20 23 43 / 0.06),
+    0 12px 32px -18px rgb(20 23 43 / 0.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
 }
 
 .admin-barra a {
   text-decoration: none;
+}
+
+.panel--admin .seccion {
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--blanco);
+}
+
+.panel--admin .vacio {
+  background: var(--blanco);
 }
 
 .entrega {
@@ -47,8 +94,9 @@
   gap: 14px 18px;
   align-items: start;
   padding: 18px;
-  border: 1px solid var(--borde);
   border-radius: 24px;
+  background: var(--blanco);
+  box-shadow: 0 1px 2px rgb(20 23 43 / 0.05);
 }
 
 .tienda-fila[data-pausada] .tienda-fila__sello {

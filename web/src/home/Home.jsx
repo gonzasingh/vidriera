@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CheckIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, CheckIcon, SealCheckIcon, WhatsappLogoIcon } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { muestra } from '../demo/datos'
@@ -11,7 +11,7 @@ import '../tienda'
 import Muestra from '../tienda/Muestra'
 import { mensajePedido } from '../../../compartido/pedidos.js'
 import { DIAS_PRUEBA, PLANES, precioTexto } from '../../../compartido/planes.js'
-import { calcularPrecios } from '../../../compartido/precios.js'
+import { calcularPrecios, formatearPrecio } from '../../../compartido/precios.js'
 import { linkWhatsApp } from '../../../compartido/telefono.js'
 import { ESTILOS, PALETAS, RUBROS } from '../../../compartido/tienda.js'
 import caja from './capturas/caja.webp'
@@ -20,6 +20,9 @@ import stock from './capturas/stock.webp'
 import stockCelular from './capturas/stock-celular.webp'
 import ventas from './capturas/ventas.webp'
 import ventasCelular from './capturas/ventas-celular.webp'
+import buzo from '../demo/fotos/buzo-verde.webp'
+import campera from '../demo/fotos/campera-oversize.webp'
+import gorra from '../demo/fotos/gorra.webp'
 import Charlas from './Charlas'
 import './home.css'
 
@@ -91,47 +94,69 @@ const COMPRA = (() => {
     { ...campera, quantity: 1, selection: [{ label: 'Talle', value: 'M' }] },
     { ...medias, quantity: 2, selection: [] },
   ])
-  return mensajePedido({
-    tienda: muestra.tienda,
-    id: 'K7QF2M',
-    comprador: {
-      name: 'Rocío Albornoz',
-      phone: '383 455-2190',
-      address: 'San Martín 742',
-      city: 'Catamarca',
-      notes: '',
-    },
-    lineas: lines,
-    subtotal,
-    descuento: discount,
+  const comprador = {
+    name: 'Rocío Albornoz',
+    phone: '383 455-2190',
+    address: 'San Martín 742',
+    city: 'Catamarca',
+    notes: '',
+  }
+  return {
+    comprador: comprador.name,
+    unidades: lines.reduce((n, l) => n + l.quantity, 0),
     total: totalPrice,
-  })
+    texto: mensajePedido({
+      tienda: muestra.tienda,
+      id: 'K7QF2M',
+      comprador,
+      lineas: lines,
+      subtotal,
+      descuento: discount,
+      total: totalPrice,
+    }),
+  }
 })()
 
 function ConNegritas({ texto }) {
   return texto.split(/\*([^*]+)\*/).map((parte, i) => (i % 2 ? <b key={i}>{parte}</b> : parte))
 }
 
-function Pedido() {
+function Vitrina() {
   return (
-    <section className="pedido-home">
-      <div className="pedido-home__texto">
-        <h2>El pedido te llega escrito</h2>
-        <p>
-          Tu cliente elige, carga sus datos y toca un botón. A tu WhatsApp llega esto, con el stock ya reservado. Vos
-          coordinás el pago y el envío.
-        </p>
-        <ul>
-          <li>Se puede comprar sin crear una cuenta</li>
-          <li>El total se calcula con tus precios, no se puede alterar</li>
-          <li>Si se agota, no se vende de más</li>
-          <li>Precio por mayor desde la cantidad que vos pongas</li>
-        </ul>
-      </div>
-      <div className="pedido-home__chat">
-        <p>
-          <ConNegritas texto={COMPRA} />
-        </p>
+    <section className="vitrina" id="estilos">
+      <header className="vitrina__cabeza">
+        <h2>Probala antes de pedirla</h2>
+        <p>Elegí un estilo y unos colores, y mirá cómo cambia la tienda de ejemplo.</p>
+      </header>
+      <div className="vitrina__grilla">
+        <div className="baldosa baldosa--probador">
+          <Probador />
+        </div>
+        <div className="baldosa baldosa--pedido">
+          <h3>El pedido te llega escrito</h3>
+          <p>
+            Tu cliente elige, carga sus datos y toca un botón. A tu WhatsApp llega esto, con el stock ya reservado. Vos
+            coordinás el pago y el envío.
+          </p>
+          <ul>
+            {[
+              'Se puede comprar sin crear una cuenta',
+              'El total se calcula con tus precios, no se puede alterar',
+              'Si se agota, no se vende de más',
+              'Precio por mayor desde la cantidad que vos pongas',
+            ].map((x) => (
+              <li key={x}>
+                <CheckIcon size={18} weight="bold" />
+                {x}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="baldosa baldosa--chat">
+          <p>
+            <ConNegritas texto={COMPRA.texto} />
+          </p>
+        </div>
       </div>
     </section>
   )
@@ -439,7 +464,7 @@ export default function Home() {
   return (
     <div className="home" ref={raiz}>
       <header className="home__barra">
-        <Marca tam={40} />
+        <Marca tam={36} />
         <nav aria-label="Secciones">
           <button type="button" onClick={() => bajar('panel')}>
             Panel
@@ -451,25 +476,59 @@ export default function Home() {
             Planes
           </button>
         </nav>
-        <Link to="/ingresar">Ingresar</Link>
+        <div className="home__barra-acciones">
+          <Link to="/ingresar">Ingresar</Link>
+          <button type="button" className="cta cta--chica" onClick={() => elegir('')}>
+            Pedir mi tienda
+          </button>
+        </div>
       </header>
       <main>
         <section className="frente">
           <div className="frente__texto">
-            <h1>Tu tienda online, con el cierre por WhatsApp</h1>
+            <h1>
+              Tu tienda online, con el cierre por <span className="frente__sello">WhatsApp</span>
+            </h1>
             <p>Elegís el estilo y los colores, cargás tus productos y cada compra te llega armada al chat.</p>
-            <div className="frente__acciones">
+            <div className="frente__bandeja">
               <button type="button" className="cta" onClick={() => elegir('')}>
                 Pedir mi tienda
+                <ArrowRightIcon size={18} weight="bold" />
               </button>
-              <Salto a={`/${ID_EJEMPLO}`} className="cta cta--borde">
+              <Salto a={`/${ID_EJEMPLO}`} className="cta cta--suave">
                 Ver el ejemplo
               </Salto>
             </div>
           </div>
-          <Probador />
+          <div className="frente__lado frente__lado--izq" aria-hidden="true">
+            <figure className="frente__foto">
+              <img src={campera} width="560" height="560" alt="" />
+            </figure>
+            <div className="ficha ficha--pedido">
+              <span className="ficha__icono">
+                <WhatsappLogoIcon size={22} weight="fill" />
+              </span>
+              <span>
+                <b>Pedido nuevo</b>
+                {COMPRA.comprador}, {COMPRA.unidades} productos
+              </span>
+              <strong>{formatearPrecio(COMPRA.total)}</strong>
+            </div>
+          </div>
+          <div className="frente__lado frente__lado--der" aria-hidden="true">
+            <figure className="frente__foto">
+              <img src={buzo} width="560" height="560" alt="" />
+            </figure>
+            <figure className="frente__foto frente__foto--chica">
+              <img src={gorra} width="560" height="560" alt="" />
+            </figure>
+            <div className="ficha ficha--stock">
+              <SealCheckIcon size={20} weight="fill" />
+              Stock reservado
+            </div>
+          </div>
         </section>
-        <Pedido />
+        <Vitrina />
         <PanelHome />
         <Charlas />
         <Planes onElegir={elegir} />
