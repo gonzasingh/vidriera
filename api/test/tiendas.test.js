@@ -121,3 +121,21 @@ test('eliminar una tienda pide confirmación y no deja restos', async () => {
   await operaciones.eliminarTienda({ tiendaId: 'norte', confirmacion: 'norte' }, ADMIN)
   assert.equal(Object.keys(db.volcar()).filter((r) => r.startsWith('tiendas/norte')).length, 0)
 })
+
+test('la cuenta maestra se crea con la clave del servidor y con ninguna otra', async () => {
+  const { operaciones, cuentas, leer } = preparar({ claveMaestra: 'clave-maestra-1' })
+  assert.deepEqual(await operaciones.prepararMaestra({ clave: 'otra-cosa-larga' }), { ok: false })
+  assert.equal(cuentas.buscar('admin@tiendas.local'), undefined)
+  assert.deepEqual(await operaciones.prepararMaestra({ clave: 'clave-maestra-1' }), { ok: true })
+  const cuenta = cuentas.buscar('admin@tiendas.local')
+  assert.equal(cuenta.password, 'clave-maestra-1')
+  assert.equal((await leer(`usuarios/${cuenta.uid}`)).rol, 'admin')
+  await operaciones.prepararMaestra({ clave: 'clave-maestra-1' })
+  assert.equal(cuentas.buscar('admin@tiendas.local').uid, cuenta.uid)
+})
+
+test('sin clave maestra en el servidor no se crea ninguna cuenta', async () => {
+  const { operaciones, cuentas } = preparar()
+  assert.deepEqual(await operaciones.prepararMaestra({ clave: 'cualquier-clave' }), { ok: false })
+  assert.equal(cuentas.buscar('admin@tiendas.local'), undefined)
+})
