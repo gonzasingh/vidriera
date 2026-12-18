@@ -12,8 +12,8 @@ import {
 } from 'firebase/auth'
 import {
   doc,
-  getDoc,
   initializeFirestore,
+  onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
 } from 'firebase/firestore'
@@ -59,16 +59,31 @@ const funciones = getFunctions(app)
 export const llamar = (nombre) => async (datos) =>
   (await httpsCallableFromURL(funciones, `${location.origin}/api/${nombre}`)(datos)).data
 
-export const observarSesion = (alCambiar) =>
-  onAuthStateChanged(
+export const observarSesion = (alCambiar) => {
+  let dejarPerfil = () => {}
+  const dejarCuenta = onAuthStateChanged(
     auth,
-    async (usuario) => {
+    (usuario) => {
+      dejarPerfil()
+      dejarPerfil = () => {}
       if (!usuario) return alCambiar(null)
-      const perfil = await getDoc(doc(db, 'usuarios', usuario.uid)).catch(() => null)
-      alCambiar({ uid: usuario.uid, email: usuario.email, ...(perfil?.exists() ? perfil.data() : {}) })
+      const base = { uid: usuario.uid, email: usuario.email }
+      dejarPerfil = onSnapshot(
+        doc(db, 'usuarios', usuario.uid),
+        (perfil) => {
+          if (!perfil.exists() && perfil.metadata.fromCache) return
+          alCambiar({ ...base, ...(perfil.exists() ? perfil.data() : {}) })
+        },
+        () => alCambiar(base),
+      )
     },
     () => alCambiar(null),
   )
+  return () => {
+    dejarPerfil()
+    dejarCuenta()
+  }
+}
 
 export const iniciarSesion = (usuario, clave) => signInWithEmailAndPassword(auth, correoDe(usuario), clave)
 export const registrarUsuario = (email, clave) => createUserWithEmailAndPassword(auth, email, clave)

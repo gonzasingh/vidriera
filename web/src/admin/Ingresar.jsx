@@ -9,7 +9,7 @@ import { USA_MEMORIA } from '../modo'
 import { Campo } from '../panel/ui'
 import { prepararMaestra } from '../servicios/tienda'
 import { mensajeErrorAuth } from '../utiles/erroresAuth'
-import { USUARIO_ADMIN } from '../../../compartido/tienda.js'
+import { USUARIO_ADMIN, correoDe } from '../../../compartido/tienda.js'
 import '../panel/panel.css'
 import '../panel/propio.css'
 import './admin.css'
@@ -46,6 +46,7 @@ export default function Ingresar() {
     setEstado({ ocupado: true, error: '' })
     try {
       await login(usuario, clave)
+      await prepararSiEsMaestra(usuario, clave)
     } catch (err) {
       if (await prepararSiEsMaestra(usuario, clave)) {
         try {
@@ -64,7 +65,39 @@ export default function Ingresar() {
         <Marca tam={44} />
       </Link>
       <h1 className="panel__titulo">Entrá a tu panel</h1>
-      {user ? (
+      {user && user.email === correoDe(USUARIO_ADMIN) ? (
+        <form
+          className="formulario"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setEstado({ ocupado: true, error: '' })
+            if (!(await prepararSiEsMaestra(USUARIO_ADMIN, clave)))
+              setEstado({ ocupado: false, error: 'Esa no es la contraseña de CLAVE_MAESTRA en Vercel.' })
+          }}
+        >
+          <p>Falta terminar de configurar tu cuenta maestra. Escribí su contraseña una vez más.</p>
+          <Campo etiqueta="Contraseña maestra">
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+            />
+          </Campo>
+          {estado.error && (
+            <p className="aviso aviso--error" role="alert">
+              {estado.error}
+            </p>
+          )}
+          <button className="btn" disabled={estado.ocupado}>
+            {estado.ocupado ? 'Configurando…' : 'Terminar'}
+          </button>
+          <button type="button" className="btn btn--suave" onClick={logout}>
+            Entrar con otra
+          </button>
+        </form>
+      ) : user ? (
         <div className="formulario">
           <p>La cuenta {user.email} no administra ninguna tienda.</p>
           <button type="button" className="btn" onClick={logout}>

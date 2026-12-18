@@ -139,3 +139,11 @@ test('sin clave maestra en el servidor no se crea ninguna cuenta', async () => {
   assert.deepEqual(await operaciones.prepararMaestra({ clave: 'cualquier-clave' }), { ok: false })
   assert.equal(cuentas.buscar('admin@tiendas.local'), undefined)
 })
+
+test('si la cuenta maestra quedó sin perfil, se completa sin cambiarle la clave a la sesión abierta', async () => {
+  const { operaciones, cuentas, leer } = preparar({ claveMaestra: 'clave-maestra-1' })
+  const cuenta = await cuentas.createUser({ email: 'admin@tiendas.local', password: 'clave-maestra-1' })
+  cuentas.updateUser = async () => assert.fail('no tenía que cambiar la clave')
+  assert.deepEqual(await operaciones.prepararMaestra({ clave: 'clave-maestra-1' }, { uid: cuenta.uid }), { ok: true })
+  assert.equal((await leer(`usuarios/${cuenta.uid}`)).rol, 'admin')
+})
