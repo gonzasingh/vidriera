@@ -93,8 +93,13 @@ app.get('/api/estado', async (req, res) => {
   })
 })
 
-app.get('/api/whatsapp', (req, res) => {
+app.get('/api/whatsapp', async (req, res) => {
   const valido = process.env.META_VERIFY_TOKEN && req.query['hub.verify_token'] === process.env.META_VERIFY_TOKEN
+  if (req.query['hub.mode'] === 'subscribe' && meta)
+    await anotarMeta({
+      ultimaVerificacion: FieldValue.serverTimestamp(),
+      verificacion: valido ? 'ok' : 'El token de verificación no coincide con META_VERIFY_TOKEN',
+    })
   if (req.query['hub.mode'] !== 'subscribe' || !valido) return res.sendStatus(403)
   res.type('text/plain').send(String(req.query['hub.challenge'] ?? ''))
 })

@@ -39,6 +39,8 @@ const fecha = (t) => t?.toDate?.().toISOString() ?? null
 
 export const resumirWhatsApp = (datos = {}, conectadas = null) => ({
   tiendasConectadas: conectadas,
+  verificacionDelWebhook: datos.verificacion ?? null,
+  ultimaVerificacion: fecha(datos.ultimaVerificacion),
   ultimoAvisoDeMeta: fecha(datos.ultimoAviso),
   ultimoMensaje: fecha(datos.ultimoMensaje),
   resultado: ocultar(datos.resultado),
