@@ -53,6 +53,16 @@ test('busca en el catálogo, muestra la foto y anota el interés', async () => {
   assert.ok(charla.proximoSeguimiento)
 })
 
+test('un producto recién cargado aparece aunque el catálogo estuviera en memoria', async () => {
+  const modelo = guion('¡Hola!', ['buscar_productos', { consulta: 'lechuga' }], 'Sí, hay lechuga.')
+  const { agente, db } = preparar({ modelo })
+  await decir(agente, 'Hola')
+  await db.doc('tiendas/norte/products/9').set(producto({ name: 'Lechuga', price: 5000, stock: 4 }))
+  await decir(agente, '¿Tenés lechuga?')
+  const respuesta = modelo.pedidos.at(-1).contenidos.at(-1).parts[0].functionResponse
+  assert.equal(respuesta.response.productos[0].nombre, 'Lechuga')
+})
+
 test('si inventa un precio lo corrige; si insiste, pasa a una persona', async () => {
   const corrige = guion('Sale $50.000', ['buscar_productos', { consulta: 'campera' }], 'Sale $89.000')
   const a = preparar({ modelo: corrige })

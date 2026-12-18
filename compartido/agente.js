@@ -36,7 +36,7 @@ const HASTA = 21
 const MEMORIA = 18
 const MAX_VUELTAS = 6
 const MAX_FICHAS = 4
-const CACHE_MS = 120000
+const CACHE_MS = 30000
 const VENTANA_META = 23 * HORA
 
 const NO_CONTACTAR =
@@ -243,9 +243,9 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
     return { ...AGENTE_BASE, ...datos, seguimiento: { ...AGENTE_BASE.seguimiento, ...datos.seguimiento } }
   }
 
-  const leerCatalogo = async (tiendaId) => {
+  const leerCatalogo = async (tiendaId, { fresco = false } = {}) => {
     const guardado = cache.get(tiendaId)
-    if (guardado && ahora() - guardado.cuando < CACHE_MS) return guardado
+    if (!fresco && guardado && ahora() - guardado.cuando < CACHE_MS) return guardado
     const [productos, categorias] = await Promise.all([
       base(tiendaId).collection('products').get(),
       base(tiendaId).collection('config').doc('categorias').get(),
@@ -318,12 +318,18 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
     }
 
     return {
-      buscar_productos({ consulta, categoria, precio_maximo: precioMaximo }) {
-        const exactos = buscarProductos(catalogo.productos, { consulta, categoria, precioMaximo }, nombreCategoria)
-        const lista =
-          exactos.length > 0
+      async buscar_productos({ consulta, categoria, precio_maximo: precioMaximo }) {
+        const buscar = () => {
+          const exactos = buscarProductos(catalogo.productos, { consulta, categoria, precioMaximo }, nombreCategoria)
+          return exactos.length > 0
             ? exactos
             : buscarProductos(catalogo.productos, { consulta, precioMaximo }, nombreCategoria)
+        }
+        let lista = buscar()
+        if (lista.length === 0 && !catalogo.recargado) {
+          Object.assign(catalogo, await leerCatalogo(tienda.id, { fresco: true }), { recargado: true })
+          lista = buscar()
+        }
         if (lista.length > 0 && ficha.etapa === 'nuevo') ficha.etapa = 'interesado'
         if (lista.length > 0 && !ficha.interes) ficha.interes = recortar(consulta || categoria, 80)
         return lista.length > 0
