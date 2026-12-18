@@ -6,33 +6,25 @@ import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
 import { crearCofre } from '../compartido/cofre.js'
 import { crearGemini } from '../compartido/gemini.js'
 import { crearOperaciones } from '../compartido/operaciones.js'
+import { compararProyectos, diagnosticar, leerCuentaDeServicio } from './diagnostico.js'
 import { crearMeta, firmaValida } from './meta.js'
 import { atender, fallar } from './protocolo.js'
 
-const leerCuenta = (texto) => {
-  if (!texto) return { problema: 'Falta FIREBASE_SERVICE_ACCOUNT en Vercel' }
-  try {
-    return { credencial: cert(JSON.parse(texto)) }
-  } catch {
-    return { problema: 'FIREBASE_SERVICE_ACCOUNT está mal copiada: pegá el contenido completo del archivo .json' }
-  }
+const cuenta = leerCuentaDeServicio(process.env.FIREBASE_SERVICE_ACCOUNT)
+let problemaCuenta = cuenta.problema ?? null
+let credencial
+try {
+  credencial = cuenta.datos ? cert(cuenta.datos) : undefined
+} catch {
+  problemaCuenta = 'FIREBASE_SERVICE_ACCOUNT está mal copiada: pegá el contenido completo del archivo .json'
 }
-const { credencial, problema: problemaCuenta } = leerCuenta(process.env.FIREBASE_SERVICE_ACCOUNT)
 if (problemaCuenta && process.env.VERCEL) console.error(problemaCuenta)
 initializeApp(credencial ? { credential: credencial } : undefined)
+const proyectoWeb = process.env.VITE_FIREBASE_PROJECT_ID ?? ''
 
 const resumen = (texto) => createHash('sha256').update(String(texto)).digest()
 const esClaveMaestra = async (clave) =>
   Boolean(process.env.CLAVE_MAESTRA) && timingSafeEqual(resumen(clave), resumen(process.env.CLAVE_MAESTRA))
-
-const diagnosticar = (e) => {
-  const texto = String(e?.message ?? '')
-  if (/default credentials|project id/i.test(texto)) return 'Falta FIREBASE_SERVICE_ACCOUNT en Vercel'
-  if (e?.code === 5) return 'No existe la base de Firestore: creala en Firebase › Firestore Database'
-  if (e?.code === 7) return 'La cuenta de servicio no tiene permiso: revisá que sea del mismo proyecto'
-  if (e?.code === 16) return 'La clave de la cuenta de servicio no sirve: bajá una nueva'
-  return `Firestore respondió con error ${e?.code ?? 'desconocido'}`
-}
 
 const produccion = process.env.VERCEL_PROJECT_PRODUCTION_URL
 const direccion = process.env.APP_URL || (produccion ? `https://${produccion}` : '')
@@ -62,19 +54,20 @@ app.disable('x-powered-by')
 let ultimoEstado = { vence: 0, firestore: '' }
 app.get('/api/estado', async (req, res) => {
   if (Date.now() > ultimoEstado.vence) {
-    let firestore = problemaCuenta ?? 'ok'
-    if (!problemaCuenta) {
+    let firestore = problemaCuenta ?? compararProyectos(cuenta.proyecto, proyectoWeb) ?? 'ok'
+    if (firestore === 'ok') {
       try {
         await db.collection('tiendas').limit(1).get()
       } catch (e) {
         console.error('estado', e)
-        firestore = diagnosticar(e)
+        firestore = diagnosticar(e, cuenta.proyecto)
       }
     }
     ultimoEstado = { vence: Date.now() + 60000, firestore }
   }
   res.set('Cache-Control', 'no-store').json({
     firestore: ultimoEstado.firestore,
+    proyecto: cuenta.proyecto || null,
     claveCifrado: Boolean(process.env.CLAVE_CIFRADO),
     claveMaestra: Boolean(process.env.CLAVE_MAESTRA),
     meta: Boolean(process.env.META_APP_SECRET && process.env.META_VERIFY_TOKEN),
