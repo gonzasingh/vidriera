@@ -31,12 +31,16 @@ export const COLUMNAS = [
     nombres: [
       'precio de promocion',
       'precio promocion',
+      'precio promocional',
+      'promocional',
       'promocion',
       'promo',
       'precio promo',
       'oferta',
       'precio de oferta',
       'precio oferta',
+      'precio con descuento',
+      'precio rebajado',
     ],
     ancho: 15,
     ayuda: 'Opcional. Tiene que ser menor al precio al público. La tienda muestra el de antes tachado.',
@@ -113,7 +117,18 @@ export const COLUMNAS = [
     ancho: 26,
     ayuda: 'Opcional. Separadas por coma. No se muestran: las usan el buscador y el agente.',
   },
+  {
+    clave: 'foto',
+    titulo: 'Foto',
+    nombres: ['foto', 'fotos', 'imagen', 'imagenes', 'foto del producto'],
+    ancho: 14,
+    ayuda:
+      'Opcional. Pegá la foto adentro de la fila del producto (en Excel: Insertar › Imágenes). Hasta 4 por producto. Si el producto ya tiene fotos, se conservan.',
+  },
 ]
+
+const SOLO_AL_SUBIR = [{ clave: 'order', titulo: 'Orden', nombres: ['orden', 'posicion', 'nro de orden'] }]
+const SIN_DATOS = new Set(['foto'])
 
 const VACIOS = {
   description: '',
@@ -159,7 +174,7 @@ const claveDeTitulo = (titulo) => {
   const t = normalizar(titulo)
   if (!t) return null
   if (t.startsWith('precio desde')) return 'priceX10'
-  return COLUMNAS.find((c) => c.nombres.includes(t))?.clave ?? null
+  return [...COLUMNAS, ...SOLO_AL_SUBIR].find((c) => c.nombres.includes(t))?.clave ?? null
 }
 
 const texto = (valor) => {
@@ -193,7 +208,12 @@ const leerOpciones = (valor) => {
   return grupos.map((grupo) => {
     const corte = grupo.indexOf(':')
     if (corte <= 0) throw new Error('Escribí las opciones así: Aroma: Vainilla, Coco | Tamaño: Chico, Grande')
-    const label = grupo.slice(0, corte).trim().slice(0, 30)
+    const label = grupo
+      .slice(0, corte)
+      .replace(/\s*\(\s*\d+\s*\)\s*$/, '')
+      .trim()
+      .slice(0, 30)
+    if (!label) throw new Error('Escribí las opciones así: Aroma: Vainilla, Coco | Tamaño: Chico, Grande')
     const choices = lista(grupo.slice(corte + 1), ',')
     if (choices.length === 0) throw new Error(`La opción ${label} no tiene valores`)
     return { id: label.toLowerCase(), label, choices }
@@ -205,18 +225,20 @@ const opcionFija = (label, valor) => {
   return choices.length > 0 ? [{ id: label.toLowerCase(), label, choices }] : []
 }
 
-const esFija = (opcion, label) => opcion.label.trim().toLowerCase() === label.toLowerCase()
+const FIJAS = { Talle: ['talle', 'talles'], Color: ['color', 'colores'] }
+const esFija = (opcion, label) => FIJAS[label].includes(normalizar(opcion.label))
+const esOtra = (opcion) => !esFija(opcion, 'Talle') && !esFija(opcion, 'Color')
 
 const armarOpciones = (presentes, celdas, actuales = []) => {
   const tocaTalle = presentes.has('talles')
   const tocaColor = presentes.has('colores')
   const tocaOtras = presentes.has('options')
   if (!tocaTalle && !tocaColor && !tocaOtras) return null
-  const talle = tocaTalle ? opcionFija('Talle', celdas.talles) : actuales.filter((o) => esFija(o, 'Talle'))
-  const color = tocaColor ? opcionFija('Color', celdas.colores) : actuales.filter((o) => esFija(o, 'Color'))
-  const otras = tocaOtras
-    ? leerOpciones(celdas.options).filter((o) => !esFija(o, 'Talle') && !esFija(o, 'Color'))
-    : actuales.filter((o) => !esFija(o, 'Talle') && !esFija(o, 'Color'))
+  const leidas = tocaOtras ? leerOpciones(celdas.options) : null
+  const desde = leidas ?? actuales
+  const talle = tocaTalle ? opcionFija('Talle', celdas.talles) : desde.filter((o) => esFija(o, 'Talle'))
+  const color = tocaColor ? opcionFija('Color', celdas.colores) : desde.filter((o) => esFija(o, 'Color'))
+  const otras = desde.filter(esOtra)
   const lugar = (o) => {
     const i = actuales.findIndex((a) => a.label.trim().toLowerCase() === o.label.trim().toLowerCase())
     return i === -1 ? Infinity : i
@@ -234,6 +256,16 @@ const buscarEncabezado = (filas) => {
   return null
 }
 
+const esTotal = (nombre) => /^(sub)?total(es)?( general)?$/.test(normalizar(nombre))
+
+const conMayuscula = (nombre) =>
+  nombre === nombre.toLowerCase() ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : nombre
+
+const EN_CARACTERISTICAS = [
+  ['presentation', /^presentaci[oó]n\s*:\s*(.+)$/i],
+  ['container', /^envase\s*:\s*(.+)$/i],
+]
+
 export const idDeCategoria = (nombre, existentes) => {
   const base = normalizar(nombre).replace(/ /g, '-').slice(0, 40) || 'categoria'
   let id = base
@@ -241,7 +273,10 @@ export const idDeCategoria = (nombre, existentes) => {
   return id
 }
 
-export function leerPlanilla(filas, { productos = [], categorias = [], maxCategorias = 10 } = {}) {
+export function leerPlanilla(
+  filas,
+  { productos = [], categorias = [], maxCategorias = 10, filasConFoto = new Set() } = {},
+) {
   const encabezado = buscarEncabezado(filas)
   if (!encabezado) {
     return {
@@ -251,9 +286,9 @@ export function leerPlanilla(filas, { productos = [], categorias = [], maxCatego
   }
   const { indice, claves } = encabezado
   const presentes = new Set(claves.filter(Boolean))
-  const repetida = claves.find((c, i) => c && claves.indexOf(c) !== i)
+  const repetida = claves.find((c, i) => c && !SIN_DATOS.has(c) && claves.indexOf(c) !== i)
   if (repetida) {
-    const titulo = COLUMNAS.find((c) => c.clave === repetida).titulo
+    const titulo = [...COLUMNAS, ...SOLO_AL_SUBIR].find((c) => c.clave === repetida).titulo
     return { error: `La columna ${titulo} aparece dos veces. Dejá una sola.` }
   }
   if (!presentes.has('name') && !presentes.has('id')) {
@@ -269,6 +304,7 @@ export function leerPlanilla(filas, { productos = [], categorias = [], maxCatego
   const resultado = []
   const errores = []
   let sinCambios = 0
+  let fotosConservadas = 0
 
   const cuerpo = filas.slice(indice + 1)
   if (cuerpo.length > MAX_FILAS) {
@@ -279,9 +315,10 @@ export function leerPlanilla(filas, { productos = [], categorias = [], maxCatego
     const numero = indice + n + 2
     const celdas = {}
     claves.forEach((clave, i) => {
-      if (clave) celdas[clave] = fila?.[i] ?? null
+      if (clave && !SIN_DATOS.has(clave)) celdas[clave] = fila?.[i] ?? null
     })
-    if (Object.values(celdas).every((v) => texto(v) === '')) return
+    if (Object.entries(celdas).every(([k, v]) => k === 'order' || texto(v) === '')) return
+    if (!texto(celdas.id) && esTotal(texto(celdas.name)) && !texto(celdas.category)) return
 
     try {
       const codigo = texto(celdas.id)
@@ -316,10 +353,10 @@ export function leerPlanilla(filas, { productos = [], categorias = [], maxCatego
         if (!categoria) {
           if (todas.length >= maxCategorias) {
             throw new Error(
-              `No se puede crear la categoría ${nombreCategoria}: ya hay ${maxCategorias}, que es el máximo`,
+              `No se puede crear la categoría ${conMayuscula(nombreCategoria)}: ya hay ${maxCategorias}, que es el máximo`,
             )
           }
-          categoria = { id: idDeCategoria(nombreCategoria, todas), nombre: nombreCategoria.slice(0, 40) }
+          categoria = { id: idDeCategoria(nombreCategoria, todas), nombre: conMayuscula(nombreCategoria).slice(0, 40) }
           nuevaCategoria = categoria
         }
         campos.category = categoria.id
@@ -357,18 +394,42 @@ export function leerPlanilla(filas, { productos = [], categorias = [], maxCatego
           throw new Error(`${etiqueta} tiene más de ${LIMITES[claveTexto]} letras`)
         campos[claveTexto] = valor
       }
-      if (presentes.has('features') || crear) campos.features = lista(celdas.features, /\r?\n|;|\|/).slice(0, 20)
+      if (presentes.has('features') || crear) {
+        const sacadas = {}
+        campos.features = lista(celdas.features, /\r?\n|;|\|/)
+          .filter((renglon) => {
+            for (const [claveTexto, patron] of EN_CARACTERISTICAS) {
+              const valor = renglon.match(patron)?.[1]?.trim()
+              if (!valor || texto(celdas[claveTexto]) || sacadas[claveTexto]) continue
+              sacadas[claveTexto] = valor
+              return false
+            }
+            return true
+          })
+          .slice(0, 20)
+        for (const [claveTexto, valor] of Object.entries(sacadas)) {
+          if (valor.length > LIMITES[claveTexto])
+            throw new Error(
+              `${claveTexto === 'container' ? 'El envase' : 'La presentación'} tiene más de ${LIMITES[claveTexto]} letras`,
+            )
+          campos[claveTexto] = valor
+        }
+      }
       if (presentes.has('tags') || crear) campos.tags = lista(celdas.tags, /[,;\n]/).slice(0, 20)
       const opciones = armarOpciones(presentes, celdas, existente?.options)
       if (opciones) campos.options = opciones
       else if (crear) campos.options = []
 
       let costo = presentes.has('cost') ? (numeroDe('cost', 'precio de costo') ?? 0) : crear ? 0 : null
+      const orden = presentes.has('order') ? aNumero(celdas.order) : null
+      const yaTieneFotos = existente && (existente.fotos > 0 || Boolean(existente.img))
+      const foto = filasConFoto.has(numero) && !yaTieneFotos
+      if (filasConFoto.has(numero) && yaTieneFotos) fotosConservadas += 1
 
       if (existente) {
         Object.keys(campos).forEach((k) => igual(campos[k], existente[k] ?? VACIOS[k]) && delete campos[k])
         if (costo === (existente.cost ?? 0)) costo = null
-        if (Object.keys(campos).length === 0 && costo === null) {
+        if (Object.keys(campos).length === 0 && costo === null && !foto) {
           vistas.set(clave, numero)
           sinCambios += 1
           return
@@ -380,13 +441,29 @@ export function leerPlanilla(filas, { productos = [], categorias = [], maxCatego
         categoriasNuevas.push(nuevaCategoria)
       }
       vistas.set(clave, numero)
-      resultado.push({ fila: numero, accion: crear ? 'crear' : 'actualizar', id: existente?.id ?? null, campos, costo })
+      resultado.push({
+        fila: numero,
+        accion: crear ? 'crear' : 'actualizar',
+        id: existente?.id ?? null,
+        campos,
+        costo,
+        foto,
+        orden: crear && Number.isFinite(orden) ? orden : null,
+      })
     } catch (e) {
       errores.push({ fila: numero, mensaje: e.message })
     }
   })
 
-  return { filas: resultado, errores, sinCambios, ignoradas, categoriasNuevas, columnas: [...presentes] }
+  return {
+    filas: resultado,
+    errores,
+    sinCambios,
+    fotosConservadas,
+    ignoradas,
+    categoriasNuevas,
+    columnas: [...presentes],
+  }
 }
 
 const unir = (valores, separador) => (valores?.length ? valores.join(separador) : null)
@@ -395,7 +472,7 @@ export function filasParaExportar(productos, nombreCategoria = (id) => id) {
   const fila = (p) => {
     const opciones = p.options ?? []
     const fija = (label) => opciones.find((o) => esFija(o, label))?.choices
-    const otras = opciones.filter((o) => !esFija(o, 'Talle') && !esFija(o, 'Color'))
+    const otras = opciones.filter(esOtra)
     const valores = {
       id: String(p.id),
       name: p.name,

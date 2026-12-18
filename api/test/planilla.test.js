@@ -207,3 +207,85 @@ test('lee CSV de Excel en castellano, con punto y coma y comillas', () => {
     ['Gorra', '5000'],
   ])
 })
+
+test('lee una planilla armada a mano: promocional, variantes, fila de total y fotos', () => {
+  const filas = [
+    ['Lila · Productos'],
+    ['Nota de quien la armó'],
+    [],
+    [
+      'Foto',
+      'Orden',
+      'Producto',
+      'Categoría',
+      'Características',
+      'Variantes',
+      'Precio ($)',
+      'Precio promocional ($)',
+      'Stock (u.)',
+      'Margen %',
+    ],
+    [
+      null,
+      2,
+      'Bálsamo labial',
+      'balsamo',
+      'Opcional con color\nPresentación: 5 cc\nEnvase: Plástico',
+      'Color: Con color, Sin color',
+      3500,
+      3300,
+      36,
+      0.2,
+    ],
+    [null, 1, 'Crema 50 cc', 'cremas', 'Aroma a elección', 'Aromas (3): Coco, Açaí, Nikki', 4900, null, 18, null],
+    [null, null, 'Total', null, null, null, null, null, 54, null],
+    [],
+    ['Notas'],
+  ]
+  const r = leerPlanilla(filas, { filasConFoto: new Set([5, 6, 9]) })
+  assert.deepEqual(r.errores, [])
+  assert.deepEqual(r.ignoradas, ['Margen %'])
+  assert.ok(r.columnas.includes('foto') && r.columnas.includes('order'))
+  assert.deepEqual(
+    r.categoriasNuevas.map((c) => c.nombre),
+    ['Balsamo', 'Cremas'],
+  )
+  const [balsamo, crema] = r.filas
+  assert.equal(r.filas.length, 2)
+  assert.deepEqual(
+    { ...balsamo.campos, description: undefined },
+    {
+      name: 'Bálsamo labial',
+      category: 'balsamo',
+      price: 3500,
+      promo: 3300,
+      stock: 36,
+      description: undefined,
+      presentation: '5 cc',
+      container: 'Plástico',
+      features: ['Opcional con color'],
+      tags: [],
+      options: [{ id: 'color', label: 'Color', choices: ['Con color', 'Sin color'] }],
+    },
+  )
+  assert.equal(balsamo.foto, true)
+  assert.equal(balsamo.orden, 2)
+  assert.deepEqual(crema.campos.options, [{ id: 'aromas', label: 'Aromas', choices: ['Coco', 'Açaí', 'Nikki'] }])
+  assert.equal(crema.campos.promo, null)
+})
+
+test('suma la foto a un producto que no tenía y conserva las que ya tiene', () => {
+  const filas = [
+    ['Nombre', 'Categoría', 'Precio', 'Foto'],
+    ['Campera oversize', 'Abrigos', 89000, null],
+    ['Remera básica', 'Remeras', 12000, null],
+  ]
+  const productos = [{ ...PRODUCTOS[0], fotos: 2, img: 'data:image/jpeg;base64,x' }, PRODUCTOS[1]]
+  const r = leerPlanilla(filas, { productos, categorias: CATEGORIAS, filasConFoto: new Set([2, 3]) })
+  assert.equal(r.fotosConservadas, 1)
+  assert.equal(r.sinCambios, 1)
+  assert.deepEqual(r.filas, [
+    { fila: 3, accion: 'actualizar', id: '2', campos: {}, costo: null, foto: true, orden: null },
+  ])
+  assert.ok(filasParaExportar(productos)[0].includes('Foto'))
+})

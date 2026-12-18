@@ -1,14 +1,22 @@
 import { DownloadSimpleIcon, FileXlsIcon, UploadSimpleIcon } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCategorias, useTienda } from '../contexto/Tienda'
 import { cargarPlanilla } from '../servicios/catalogo'
 import { guardarCategorias } from '../servicios/categorias'
 import { ErrorVisible } from '../servicios/ventas'
-import { COLUMNAS, QUE_CAMBIA, filasParaExportar, leerCsv, leerPlanilla } from '../../../compartido/planilla.js'
+import {
+  COLUMNAS,
+  QUE_CAMBIA,
+  filasParaExportar,
+  leerCsv,
+  leerPlanilla,
+  normalizar,
+} from '../../../compartido/planilla.js'
 import { formatearPrecio } from '../../../compartido/precios.js'
 import { MAX_CATEGORIAS } from '../../../compartido/tienda.js'
 import { useDatos } from './datos'
 import { Dialogo, Etiqueta, useAccion, useDialogo } from './ui'
+import { miniaturaDe, prepararFoto } from '../utiles/imagen'
 
 const VISTA_MAXIMA = 60
 
@@ -17,15 +25,51 @@ const titulosEn = (claves) =>
     .map((c) => c.titulo)
     .join(', ')
 
+const CALCULADAS = /margen|valor del stock|valor stock|ganancia|utilidad|subtotal|total/
+
+const plural = (n, uno, varios) => (n === 1 ? uno : varios.replace('#', n))
+
+const listaDeFilas = (filas) =>
+  filas.length === 1 ? `la fila ${filas[0]}` : `las filas ${filas.slice(0, -1).join(', ')} y ${filas.at(-1)}`
+
 const enNegrita = (fila) => fila.map((valor) => ({ value: valor, fontWeight: 'bold', backgroundColor: '#E8EAF4' }))
 
+const SIN_FOTOS = { porFila: new Map(), omitidas: 0 }
+
 async function leerArchivo(archivo) {
-  if (/\.csv$/i.test(archivo.name)) return leerCsv(await archivo.text())
+  if (/\.csv$/i.test(archivo.name)) return { filas: leerCsv(await archivo.text()), fotos: SIN_FOTOS }
   if (/\.xlsx$/i.test(archivo.name)) {
-    const { readSheet } = await import('read-excel-file/browser')
-    return readSheet(archivo)
+    const [{ readSheet }, { fotosDelExcel }] = await Promise.all([
+      import('read-excel-file/browser'),
+      import('../utiles/fotosExcel'),
+    ])
+    const [filas, fotos] = await Promise.all([readSheet(archivo), fotosDelExcel(archivo).catch(() => SIN_FOTOS)])
+    return { filas, fotos }
   }
   throw new ErrorVisible('Subí un archivo .xlsx o .csv. Si es .xls, abrilo en Excel y guardalo como .xlsx.')
+}
+
+async function prepararDeLaPlanilla(fotos) {
+  const listas = []
+  for (const { blob } of fotos ?? []) {
+    try {
+      listas.push(await prepararFoto(blob, 1000))
+    } catch {
+      continue
+    }
+  }
+  return listas.length > 0 ? { fotos: listas, img: await miniaturaDe(listas[0]) } : null
+}
+
+function Miniatura({ blob, src }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!blob) return undefined
+    const url = URL.createObjectURL(blob)
+    ref.current.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [blob])
+  return <img ref={ref} src={blob ? undefined : src} alt="" />
 }
 
 function Elegir({ onArchivo, lectura }) {
@@ -77,8 +121,8 @@ function Elegir({ onArchivo, lectura }) {
           <div>
             <b>Completala en Excel o Google Sheets</b>
             <p>
-              Una fila por producto. Obligatorios: nombre, categoría y precio al público. Las fotos se suman después,
-              desde cada producto.
+              Una fila por producto. Obligatorios: nombre, categoría y precio al público. Si pegás la foto de cada
+              producto en su fila, también se carga.
             </p>
           </div>
         </li>
@@ -136,16 +180,31 @@ function Revisar({ resultado, onOtro, onListo }) {
   const { cerrar } = useDialogo()
   const carga = useAccion()
   const [avance, setAvance] = useState(0)
-  const { filas, errores, sinCambios, ignoradas, categoriasNuevas, archivo } = resultado
+  const { filas, errores, sinCambios, fotosConservadas, ignoradas, categoriasNuevas, archivo, fotos } = resultado
   const nuevos = filas.filter((f) => f.accion === 'crear').length
   const actualizados = filas.length - nuevos
+  const conFoto = filas.filter((f) => f.foto).length
+  const hayFotos = fotos.porFila.size > 0
   const nombreCategoria = (id) => nombreDe(id) || categoriasNuevas.find((c) => c.id === id)?.nombre || ''
+  const calculadas = ignoradas.filter((t) => CALCULADAS.test(normalizar(t)))
+  const otrasIgnoradas = ignoradas.filter((t) => !calculadas.includes(t))
 
   const cargar = () =>
     carga.ejecutar(async () => {
       if (categoriasNuevas.length > 0) await guardarCategorias([...categorias, ...categoriasNuevas])
-      await cargarPlanilla({ filas, productos, alAvanzar: setAvance })
-      onListo({ nuevos, actualizados })
+      const { sinFoto } = await cargarPlanilla({
+        filas,
+        productos,
+        prepararFotos: (fila) => prepararDeLaPlanilla(fotos.porFila.get(fila.fila)),
+        alAvanzar: setAvance,
+      })
+      onListo({
+        nuevos,
+        actualizados,
+        conFoto: conFoto - sinFoto.length,
+        sinFoto,
+        nuevosSinFoto: filas.filter((f) => f.accion === 'crear' && !f.foto).length,
+      })
     })
 
   return (
@@ -182,9 +241,37 @@ function Revisar({ resultado, onOtro, onListo }) {
             : `${sinCambios} productos de la planilla están iguales que en tu tienda y se dejan como están.`}
         </p>
       )}
-      {ignoradas.length > 0 && (
+      {conFoto > 0 && (
         <p className="aviso">
-          Estas columnas no se usan: {ignoradas.join(', ')}. Las que se leen son {titulosEn(resultado.columnas)}.
+          {plural(conFoto, 'Se suma la foto de 1 producto.', 'Se suman las fotos de # productos.')} Las achicamos para
+          que la tienda cargue rápido.
+        </p>
+      )}
+      {fotosConservadas > 0 && (
+        <p className="aviso">
+          {plural(
+            fotosConservadas,
+            'Un producto ya tenía fotos y las conserva.',
+            '# productos ya tenían fotos y las conservan.',
+          )}{' '}
+          Para cambiarlas, tocá el producto en Stock.
+        </p>
+      )}
+      {fotos.omitidas > 0 && (
+        <p className="aviso">
+          {plural(fotos.omitidas, 'Una foto no se puede leer', '# fotos no se pueden leer')} porque están en un formato
+          que no es JPG, PNG, GIF ni WebP. Subilas desde cada producto.
+        </p>
+      )}
+      {calculadas.length > 0 && (
+        <p className="aviso">
+          {plural(calculadas.length, 'No hace falta la columna', 'No hacen falta las columnas')} {calculadas.join(', ')}
+          : el panel calcula solo el margen y el valor del stock con el precio de costo.
+        </p>
+      )}
+      {otrasIgnoradas.length > 0 && (
+        <p className="aviso">
+          Estas columnas no se usan: {otrasIgnoradas.join(', ')}. Las que se leen son {titulosEn(resultado.columnas)}.
         </p>
       )}
 
@@ -229,16 +316,31 @@ function Revisar({ resultado, onOtro, onListo }) {
                 const precio = f.campos.price ?? actual?.price
                 const promo = 'promo' in f.campos ? f.campos.promo : actual?.promo
                 const stock = f.campos.stock ?? actual?.stock
+                const blob = f.foto ? fotos.porFila.get(f.fila)?.[0]?.blob : null
+                const cambios = [
+                  ...Object.keys(f.campos).map((k) => QUE_CAMBIA[k]),
+                  ...(f.costo === null ? [] : ['costo']),
+                  ...(f.foto ? ['fotos'] : []),
+                ]
                 return (
                   <tr key={f.fila}>
                     <td data-etiqueta="Fila">{f.fila}</td>
                     <td className="tabla__producto">
-                      <b>{nombre}</b>
-                      <span className="carga__meta">
-                        {f.accion === 'crear'
-                          ? nombreCategoria(f.campos.category)
-                          : `Cambia: ${[...Object.keys(f.campos).map((k) => QUE_CAMBIA[k]), ...(f.costo === null ? [] : ['costo'])].join(', ')}`}
-                      </span>
+                      <div className="carga__producto">
+                        {hayFotos && (
+                          <span className="carga__foto">
+                            {(blob || actual?.img) && <Miniatura blob={blob} src={actual?.img} />}
+                          </span>
+                        )}
+                        <div>
+                          <b>{nombre}</b>
+                          <span className="carga__meta">
+                            {f.accion === 'crear'
+                              ? [nombreCategoria(f.campos.category), f.foto && 'con foto'].filter(Boolean).join(' · ')
+                              : `Cambia: ${cambios.join(', ')}`}
+                          </span>
+                        </div>
+                      </div>
                     </td>
                     <td data-etiqueta="Precio">
                       {promo ? (
@@ -294,7 +396,7 @@ function Revisar({ resultado, onOtro, onListo }) {
   )
 }
 
-function Listo({ nuevos, actualizados }) {
+function Listo({ nuevos, actualizados, conFoto, sinFoto, nuevosSinFoto }) {
   const { cerrar } = useDialogo()
   const partes = [
     nuevos > 0 && `${nuevos} ${nuevos === 1 ? 'producto nuevo' : 'productos nuevos'}`,
@@ -304,8 +406,15 @@ function Listo({ nuevos, actualizados }) {
     <div className="carga">
       <p className="aviso" role="status">
         <b>Listo: {partes.join(' y ')}.</b> Ya se ven en la tienda.
-        {nuevos > 0 && ' Para sumarles fotos, tocá cada producto en la tabla de Stock.'}
+        {conFoto > 0 &&
+          ` ${plural(conFoto, 'Se cargó la foto de 1 producto.', 'Se cargaron las fotos de # productos.')}`}
+        {nuevosSinFoto > 0 && sinFoto.length === 0 && ' Para sumar fotos, tocá cada producto en la tabla de Stock.'}
       </p>
+      {sinFoto.length > 0 && (
+        <p className="aviso aviso--error" role="alert">
+          No pudimos leer la foto de {listaDeFilas(sinFoto)}. Subila desde el producto, en la tabla de Stock.
+        </p>
+      )}
       <div className="acciones acciones--pie">
         <span className="acciones__relleno" />
         <button type="button" className="btn" onClick={cerrar}>
@@ -325,10 +434,15 @@ function Carga() {
 
   const leer = (archivo) =>
     lectura.ejecutar(async () => {
-      const filas = await leerArchivo(archivo)
-      const leido = leerPlanilla(filas, { productos, categorias, maxCategorias: MAX_CATEGORIAS })
+      const { filas, fotos } = await leerArchivo(archivo)
+      const leido = leerPlanilla(filas, {
+        productos,
+        categorias,
+        maxCategorias: MAX_CATEGORIAS,
+        filasConFoto: new Set(fotos.porFila.keys()),
+      })
       if (leido.error) throw new ErrorVisible(leido.error)
-      setResultado({ ...leido, archivo: archivo.name })
+      setResultado({ ...leido, archivo: archivo.name, fotos })
     })
 
   if (listo) return <Listo {...listo} />
