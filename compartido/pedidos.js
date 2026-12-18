@@ -1,4 +1,5 @@
 import { calcularPrecios, formatearPrecio, precioDeVenta, precioPorMayor } from './precios.js'
+import { lineasDeEnvio } from './envios.js'
 import { normalizarTelefono } from './telefono.js'
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -10,7 +11,7 @@ export const codigoPedido = (azar = Math.random) =>
 
 export const describirSeleccion = (seleccion = []) => seleccion.map((e) => `${e.label}: ${e.value}`).join(', ')
 
-export const mensajePedido = ({ tienda, id, comprador, lineas, subtotal, descuento, total }) => {
+export const mensajePedido = ({ tienda, id, comprador, lineas, subtotal, descuento, total, envio = null }) => {
   const unidades = lineas.reduce((suma, linea) => suma + linea.quantity, 0)
   const pack = tienda.compra?.pack ?? 10
   return [
@@ -28,6 +29,8 @@ export const mensajePedido = ({ tienda, id, comprador, lineas, subtotal, descuen
     ...(descuento > 0
       ? [`*Subtotal:* ${formatearPrecio(subtotal)}`, `*Descuento por ${pack} o más:* -${formatearPrecio(descuento)}`]
       : []),
+    ...(envio?.precio > 0 ? [`*Productos:* ${formatearPrecio(total - envio.precio)}`] : []),
+    ...lineasDeEnvio(envio),
     `*Total:* ${formatearPrecio(total)}`,
     '',
     '*Datos de entrega*',
@@ -126,7 +129,7 @@ export function crearPedidos({ db, FieldValue, fallar, azar }) {
     return { items: aItems(lines), subtotal, discount, total: totalPrice }
   }
 
-  async function crear(tienda, { items: entrada, comprador, usuario = null, origen = 'web' }) {
+  async function crear(tienda, { items: entrada, comprador, usuario = null, origen = 'web', envio = null }) {
     if (tienda.activo === false) throw fallar('failed-precondition', 'Esta tienda no está tomando pedidos')
     const items = leerItems(entrada)
     const buyer = {
@@ -160,7 +163,8 @@ export function crearPedidos({ db, FieldValue, fallar, azar }) {
         items: aItems(lines),
         subtotal,
         discount,
-        total: totalPrice,
+        total: totalPrice + (envio?.precio ?? 0),
+        ...(envio ? { shipping: envio } : {}),
         date: FieldValue.serverTimestamp(),
       }
       Object.entries(unidades).forEach(([id, cantidad]) =>
@@ -176,6 +180,7 @@ export function crearPedidos({ db, FieldValue, fallar, azar }) {
       subtotal: orden.subtotal,
       discount: orden.discount,
       total: orden.total,
+      envio,
       mensaje: mensajePedido({
         tienda,
         id: referencia.id,
@@ -184,6 +189,7 @@ export function crearPedidos({ db, FieldValue, fallar, azar }) {
         subtotal: orden.subtotal,
         descuento: orden.discount,
         total: orden.total,
+        envio,
       }),
     }
   }

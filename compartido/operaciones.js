@@ -1,5 +1,6 @@
 import { crearAgente } from './agente.js'
 import { crearPedidos } from './pedidos.js'
+import { crearOperacionesEnvio } from './operacionesEnvio.js'
 import { MODELO_BASE, verificarClave } from './gemini.js'
 import { PLANES, PLANES_VALIDOS, permite } from './planes.js'
 import { normalizarTelefono } from './telefono.js'
@@ -38,6 +39,10 @@ export function crearOperaciones({
   meta = null,
   comprobarClave = verificarClave,
   esClaveMaestra = async () => false,
+  transportistas = null,
+  firmar = async (texto) => texto,
+  anotarEnvio = () => {},
+  ahora = Date.now,
 }) {
   const pedidos = crearPedidos({ db, FieldValue, fallar })
   const agente = crearAgente({
@@ -90,6 +95,20 @@ export function crearOperaciones({
     if (!permite(tienda, 'agente')) throw fallar('failed-precondition', 'El agente de WhatsApp viene con el plan Pro')
     return tienda
   }
+
+  const envios = crearOperacionesEnvio({
+    db,
+    FieldValue,
+    fallar,
+    cofre,
+    transportistas,
+    firmar,
+    ahora,
+    pedidos,
+    leerTienda,
+    exigirEquipo,
+    anotar: anotarEnvio,
+  })
 
   const accesoDe = (d) => {
     const usuario = String(d.usuario ?? '')
@@ -237,8 +256,14 @@ export function crearOperaciones({
         if (tienda.compra?.cuenta === 'obligatoria' && !quien?.uid) {
           throw fallar('unauthenticated', 'Iniciá sesión para finalizar la compra')
         }
-        return pedidos.crear(tienda, { items: d.items, comprador: d.comprador, usuario: quien })
+        const envio = await envios.verificarEnvio(tienda, d.envio, d.items)
+        return pedidos.crear(tienda, { items: d.items, comprador: d.comprador, usuario: quien, envio })
       },
+
+      cotizarEnvio: envios.cotizarEnvio,
+      guardarEnvios: envios.guardarEnvios,
+      conectarTransportista: envios.conectarTransportista,
+      desconectarTransportista: envios.desconectarTransportista,
 
       async guardarClaveGemini(d, quien) {
         const tienda = await exigirPro(d, quien)

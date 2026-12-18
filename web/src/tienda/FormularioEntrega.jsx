@@ -22,9 +22,19 @@ export function CampoTienda({ etiqueta, error, ayuda, como: Control = 'input', .
   )
 }
 
-export default function FormularioEntrega({ iniciales, retiro, textoBoton, textoOcupado, ocupado, error, onEnviar }) {
+export default function FormularioEntrega({
+  iniciales,
+  retiro,
+  sinDireccion = null,
+  textoBoton,
+  textoOcupado,
+  ocupado,
+  error,
+  onEnviar,
+}) {
   const [datos, setDatos] = useState({ ...VACIO, ...iniciales })
-  const [retira, setRetira] = useState(false)
+  const [eligeRetiro, setRetira] = useState(false)
+  const retira = Boolean(sinDireccion) || (Boolean(retiro) && eligeRetiro)
   const [errores, setErrores] = useState({})
   const grupo = useId()
 
@@ -43,7 +53,7 @@ export default function FormularioEntrega({ iniciales, retiro, textoBoton, texto
     if (!retira && limpio.city.length < 2) faltan.city = 'Escribí la ciudad.'
     setErrores(faltan)
     if (Object.keys(faltan).length > 0) return
-    onEnviar(retira ? { ...limpio, address: 'Retira por el local', city: '' } : limpio)
+    onEnviar(retira ? { ...limpio, address: sinDireccion ?? 'Retira por el local', city: '' } : limpio)
   }
 
   return (

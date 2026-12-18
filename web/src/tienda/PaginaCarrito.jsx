@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../contexto/Carrito'
 import { useTienda } from '../contexto/Tienda'
 import { formatearPrecio } from '../../../compartido/precios.js'
+import CalcularEnvio, { precioDeEnvio } from './CalcularEnvio'
 import Contador from './Contador'
 import { Foto } from './TarjetaProducto'
 
-export function Resumen({ subtotal, discount, totalPrice, children }) {
+export function Resumen({ subtotal, discount, totalPrice, envio = null, calculadora = null, children }) {
   const { tienda } = useTienda()
   return (
     <aside className="resumen">
+      {calculadora}
       <dl>
         {discount > 0 && (
           <>
@@ -23,9 +25,23 @@ export function Resumen({ subtotal, discount, totalPrice, children }) {
             </div>
           </>
         )}
+        {envio && (
+          <>
+            {discount === 0 && envio.precio > 0 && (
+              <div>
+                <dt>Productos</dt>
+                <dd>{formatearPrecio(totalPrice)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{envio.nombre}</dt>
+              <dd>{precioDeEnvio(envio)}</dd>
+            </div>
+          </>
+        )}
         <div className="resumen__total">
           <dt>Total</dt>
-          <dd>{formatearPrecio(totalPrice)}</dd>
+          <dd>{formatearPrecio(totalPrice + (envio?.precio ?? 0))}</dd>
         </div>
       </dl>
       {children}
@@ -35,7 +51,7 @@ export function Resumen({ subtotal, discount, totalPrice, children }) {
 
 export default function PaginaCarrito() {
   const { a } = useTienda()
-  const { lines, subtotal, discount, totalPrice, getQuantity, cambiarCantidad, removeItem, clear } = useCart()
+  const { lines, subtotal, discount, totalPrice, getQuantity, cambiarCantidad, removeItem, clear, envio } = useCart()
 
   if (lines.length === 0) {
     return (
@@ -96,11 +112,19 @@ export default function PaginaCarrito() {
             </li>
           ))}
         </ul>
-        <Resumen subtotal={subtotal} discount={discount} totalPrice={totalPrice}>
+        <Resumen
+          subtotal={subtotal}
+          discount={discount}
+          totalPrice={totalPrice}
+          envio={envio.elegida}
+          calculadora={envio.activo && <CalcularEnvio />}
+        >
           <Link className="boton boton--grande" to={a('/finalizar')}>
             Finalizar compra
           </Link>
-          <p className="nota">El envío y el pago se coordinan por WhatsApp.</p>
+          <p className="nota">
+            {envio.activo ? 'El pago se coordina por WhatsApp.' : 'El envío y el pago se coordinan por WhatsApp.'}
+          </p>
         </Resumen>
       </div>
     </main>

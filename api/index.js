@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import express from 'express'
 import { cert, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
@@ -9,6 +9,7 @@ import { crearOperaciones } from '../compartido/operaciones.js'
 import { compararProyectos, diagnosticar, leerCuentaDeServicio, resumirWhatsApp } from './diagnostico.js'
 import { crearMeta, firmaValida } from './meta.js'
 import { atender, fallar } from './protocolo.js'
+import { crearTransportistas } from './transportistas.js'
 
 const cuenta = leerCuentaDeServicio(process.env.FIREBASE_SERVICE_ACCOUNT)
 let problemaCuenta = cuenta.problema ?? null
@@ -46,6 +47,12 @@ const { operaciones, agente } = crearOperaciones({
   direccion,
   meta,
   esClaveMaestra,
+  transportistas: crearTransportistas(),
+  firmar: async (texto) => {
+    if (!process.env.CLAVE_CIFRADO) throw fallar('failed-precondition', 'Falta configurar CLAVE_CIFRADO en el servidor')
+    return createHmac('sha256', process.env.CLAVE_CIFRADO).update(`envio|${texto}`).digest('base64url')
+  },
+  anotarEnvio: (tiendaId, transportista, e) => console.error('envio', tiendaId, transportista, e?.message),
 })
 
 const app = express()

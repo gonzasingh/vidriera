@@ -11,6 +11,7 @@ import {
   SignOutIcon,
   StorefrontIcon,
   TagIcon,
+  TruckIcon,
   XIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
@@ -31,6 +32,7 @@ import Banners from './Banners'
 import Caja from './Caja'
 import Categorias from './Categorias'
 import { DatosPanelContext, useDatosPanel } from './datos'
+import Envios from './Envios'
 import MiTienda from './MiTienda'
 import Oportunidades from './Oportunidades'
 import Stock from './Stock'
@@ -48,6 +50,7 @@ const SECCIONES = [
   { id: 'categorias', nombre: 'Categorías', icono: TagIcon, pantalla: Categorias },
   { id: 'apariencia', nombre: 'Apariencia', icono: PaletteIcon, pantalla: Apariencia },
   { id: 'tienda', nombre: 'Mi tienda', icono: StorefrontIcon, pantalla: MiTienda },
+  { id: 'envios', nombre: 'Envíos', icono: TruckIcon, pantalla: Envios },
   { id: 'agente', nombre: 'Agente', icono: RobotIcon, pantalla: Agente, pro: true },
 ]
 const EN_BARRA = 4

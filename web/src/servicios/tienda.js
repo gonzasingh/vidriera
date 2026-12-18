@@ -73,3 +73,8 @@ export const escucharMensajes = (telefono, alCambiar) =>
   )
 export const actualizarConversacion = (telefono, cambios) =>
   updateDoc(documento('conversaciones', telefono), { ...cambios, actualizado: serverTimestamp() })
+
+export const cotizarEnvio = llamar('cotizarEnvio')
+export const guardarEnvios = llamar('guardarEnvios')
+export const conectarTransportista = llamar('conectarTransportista')
+export const desconectarTransportista = llamar('desconectarTransportista')

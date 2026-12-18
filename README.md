@@ -94,6 +94,16 @@ Lo que carga el cliente:
 
 Las fotos se achican en el navegador y se guardan en Firestore, así no hace falta Storage.
 
+## Envíos
+
+Cada tienda lo configura en **Panel › Envíos** y lo puede apagar ahí mismo. Encendido, el carrito pide el código postal y muestra:
+
+- **Retiro por el local**, si la tienda lo ofrece.
+- **Uber Moto**, solo para los códigos postales que cargó la tienda. El comprador lo pide desde su celular con la app de Uber cuando la tienda le avisa que está listo, y lo paga ahí. En Ventas, el pedido tiene el botón **Avisar que está listo**, que le manda por WhatsApp el link de Uber con el retiro y la dirección cargados.
+- **Andreani, Correo Argentino y OCA**, a domicilio y a sucursal, con las tarifas del contrato de cada tienda. La tienda carga sus datos de API en el panel; se guardan cifrados en `tiendas/{id}/privado/envios`.
+
+Si ninguna empresa responde, queda «Envío a coordinar». Las cotizaciones se guardan 6 horas en memoria y el precio que ve el comprador va firmado con `CLAVE_CIFRADO`: el pedido lo vuelve a comprobar, así nadie puede cambiarlo. El envío elegido sale en el mensaje de WhatsApp y suma al total.
+
 ## Planes
 
 Están en `compartido/planes.js`. `precio: null` se muestra como «A consultar»; poné el número y aparece en la página de venta y en `/admin`. La prueba trae lo del Pro. Al vencer no se corta nada sola: en `/admin` figura como **Prueba vencida** y ahí elegís el plan o la pausás.

@@ -421,6 +421,19 @@ const ALGARROBO = {
   instagram: 'algarrobo.ejemplo',
   colores: { principal: '#1f5a41', secundario: '#c14f2c', acento: '#e9b93f', fondo: '#e9ede4' },
   whatsapp: { numero: '5493834000000', via: 'web', conectado: true },
+  envio: {
+    activo: true,
+    cp: '4700',
+    ciudad: 'San Fernando del Valle de Catamarca',
+    paquete: { gramos: 600, largo: 30, ancho: 25, alto: 8 },
+    retiro: true,
+    uber: { activo: true, cps: ['4700'], lat: -28.469581, lng: -65.779544 },
+    transportistas: {
+      andreani: { conectado: true, activo: true, sucursal: true },
+      correo: { conectado: true, activo: true, sucursal: true },
+      oca: { conectado: false, activo: false, sucursal: false },
+    },
+  },
 }
 
 const poner = (destino, ruta, lista) =>
@@ -463,6 +476,10 @@ export function datosIniciales(ahora = Date.now()) {
       seguimiento: { activo: true, horas: 24, maximo: 2 },
     },
     [`${base}/privado/gemini`]: { clave: 'demo' },
+    [`${base}/privado/envios`]: {
+      andreani: JSON.stringify({ usuario: 'demo', clave: 'demo', cliente: '0000', contratoDomicilio: '0000' }),
+      correo: JSON.stringify({ usuario: 'demo', clave: 'demo', customerId: '0000' }),
+    },
     [`${base}/privado/whatsapp`]: {
       estado: 'conectado',
       numero: '5493834000000',

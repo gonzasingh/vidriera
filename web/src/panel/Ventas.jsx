@@ -5,6 +5,7 @@ import { agregarCobro, cancelarVenta, confirmarPedido } from '../servicios/venta
 import { useTienda } from '../contexto/Tienda'
 import { guardarTienda } from '../servicios/tienda'
 import { claveSemana, formatearFecha, formatearHora, rangoSemana } from '../utiles/fechas'
+import { urlUber } from '../../../compartido/envios.js'
 import { formatearPrecio } from '../../../compartido/precios.js'
 import { cobrado, estadoCobro, origenDe, resumenItems, saldo } from '../utiles/ventas'
 import { esNumeroWhatsapp, limpiarNumero, mostrarNumero, urlWhatsapp } from '../utiles/whatsapp'
@@ -264,6 +265,42 @@ function NumeroWhatsapp() {
   )
 }
 
+function EnvioDelPedido({ venta }) {
+  const { tienda } = useTienda()
+  const envio = venta.shipping
+  if (!envio) return null
+  const comprador = venta.buyer ?? {}
+  const telefono = limpiarNumero(comprador.phone)
+  const uber = tienda.envio?.uber ?? {}
+  const aviso =
+    envio.id === 'uber' && esNumeroWhatsapp(telefono)
+      ? `Hola ${String(comprador.name ?? '').split(' ')[0]}! Tu pedido ${venta.id} de ${tienda.nombre} ya está listo. Pedí el Uber Moto desde este link, ya tiene cargados el retiro y tu dirección: ${urlUber(
+          { direccion: tienda.direccion, lat: uber.lat, lng: uber.lng, nombre: tienda.nombre },
+          [comprador.address, comprador.city].filter(Boolean).join(', '),
+        )}`
+      : ''
+  return (
+    <div className="pedido__envio">
+      <p>
+        <b>{envio.nombre}</b>
+        {envio.precio > 0 && ` · ${formatearPrecio(envio.precio)}`}
+        {envio.cp && ` · CP ${envio.cp}`}
+      </p>
+      {aviso && (
+        <a
+          className="btn btn--suave btn--chico"
+          href={urlWhatsapp(telefono, aviso)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icono nombre="chat" />
+          Avisar que está listo
+        </a>
+      )}
+    </div>
+  )
+}
+
 function PedidoPendiente({ venta, onEditar }) {
   const { user } = useAuth()
   const { ocupado, error, ejecutar } = useAccion()
@@ -307,6 +344,7 @@ function PedidoPendiente({ venta, onEditar }) {
         )}
         {comprador.notes && <span className="pedido__notas">“{comprador.notes}”</span>}
       </p>
+      <EnvioDelPedido venta={venta} />
 
       {accion === 'confirmar' ? (
         <form className="pedido__confirmar" onSubmit={confirmar}>

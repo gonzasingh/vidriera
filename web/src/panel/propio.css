@@ -1407,3 +1407,82 @@
     padding-inline: 0.6rem;
   }
 }
+
+.campos--medidas {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.ubicacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--gris-fondo);
+}
+
+.ubicacion > div:first-child {
+  flex: 1 1 260px;
+}
+
+.ubicacion p {
+  margin: 2px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.transportistas-grupo {
+  margin-top: 2rem;
+}
+
+.transportistas {
+  display: grid;
+  gap: 10px;
+}
+
+.transportista {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: var(--blanco);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.transportista__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.transportista__cabeza b {
+  font-size: 1.08rem;
+}
+
+.transportista__datos {
+  display: grid;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--tenue);
+}
+
+.pedido__envio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.pedido__envio p {
+  margin: 0;
+  font-size: 0.95rem;
+}

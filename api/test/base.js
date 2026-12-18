@@ -38,7 +38,15 @@ export const guion = (...pasos) => {
   return Object.assign(modelo, { pedidos })
 }
 
-export function preparar({ modelo = guion(), plan = 'pro', agente = {}, meta = null, claveMaestra = '' } = {}) {
+export function preparar({
+  modelo = guion(),
+  plan = 'pro',
+  agente = {},
+  meta = null,
+  claveMaestra = '',
+  transportistas = null,
+  ahora,
+} = {}) {
   const db = crearMemoria({
     'usuarios/duenio': { rol: 'dueño', tiendaId: 'norte' },
     'usuarios/otro': { rol: 'dueño', tiendaId: 'sur' },
@@ -93,6 +101,9 @@ export function preparar({ modelo = guion(), plan = 'pro', agente = {}, meta = n
     comprobarClave: async () => ['gemini-3.8-flash'],
     meta: meta?.({ db, FieldValue, cofre }) ?? null,
     esClaveMaestra: async (clave) => Boolean(claveMaestra) && clave === claveMaestra,
+    transportistas,
+    firmar: async (texto) => `firma:${texto}`,
+    ...(ahora ? { ahora } : {}),
   })
   const leer = async (ruta) => (await db.doc(ruta).get()).data()
   return { db, cuentas, cofre, leer, ...armado }
