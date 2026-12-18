@@ -14,7 +14,7 @@ export const compararProyectos = (servidor, web) =>
     ? `La clave del servidor es del proyecto ${servidor} y la web usa ${web}: bajá la clave de ${web}`
     : null
 
-export const diagnosticar = (e, proyecto = '') => {
+export const diagnosticar = (e, proyecto = '', cuenta = '') => {
   const texto = String(e?.message ?? '')
   const en = proyecto ? ` en ${proyecto}` : ''
   if (/default credentials|project id/i.test(texto)) return 'Falta FIREBASE_SERVICE_ACCOUNT en Vercel'
@@ -22,7 +22,7 @@ export const diagnosticar = (e, proyecto = '') => {
   if (e?.code === 7 && /has not been used|is disabled|SERVICE_DISABLED/i.test(texto))
     return `Firestore no está activado${en}: creá la base en Firebase › Firestore Database`
   if (e?.code === 7)
-    return `La cuenta de servicio no tiene permiso${en}: bajá una clave nueva desde Configuración del proyecto › Cuentas de servicio › Generar nueva clave privada`
+    return `La cuenta ${cuenta || 'de servicio'} no tiene permiso${en}: en Google Cloud › IAM agregale el rol Firebase Admin`
   if (e?.code === 9) return `La base${en} está en modo Datastore: tiene que ser Firestore en modo nativo`
   if (e?.code === 16) return 'La clave de la cuenta de servicio no sirve: bajá una nueva'
   return `Firestore respondió con error ${e?.code ?? 'desconocido'}`

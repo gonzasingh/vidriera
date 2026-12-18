@@ -61,7 +61,7 @@ app.get('/api/estado', async (req, res) => {
         await db.collection('tiendas').limit(1).get()
       } catch (e) {
         console.error('estado', e)
-        firestore = diagnosticar(e, cuenta.proyecto)
+        firestore = diagnosticar(e, cuenta.proyecto, cuenta.datos?.client_email)
         detalle = String(e?.details || e?.message || '').slice(0, 400)
       }
     }

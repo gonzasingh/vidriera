@@ -22,7 +22,10 @@ test('separa Firestore apagado de falta de permiso', () => {
     code: 7,
   })
   assert.match(diagnosticar(apagado, 'p'), /no está activado en p/)
-  assert.match(diagnosticar(Object.assign(new Error('7 PERMISSION_DENIED: Missing'), { code: 7 }), 'p'), /permiso en p/)
+  assert.match(
+    diagnosticar(Object.assign(new Error('7 PERMISSION_DENIED: Missing'), { code: 7 }), 'p', 'sa@p'),
+    /La cuenta sa@p no tiene permiso en p: .*Firebase Admin/,
+  )
   assert.match(diagnosticar(Object.assign(new Error('5 NOT_FOUND'), { code: 5 })), /No existe la base/)
   assert.match(diagnosticar(new Error('Could not load the default credentials')), /Falta FIREBASE/)
 })
