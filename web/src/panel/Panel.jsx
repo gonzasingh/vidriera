@@ -140,7 +140,7 @@ function Contenido() {
 
   useLayoutEffect(() => {
     document.title = `Panel de ${tienda.nombre}`
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#f3f4fa')
   }, [tienda.nombre])
 
   return (

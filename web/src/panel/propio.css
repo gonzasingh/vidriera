@@ -1,8 +1,11 @@
 .panel {
   --gris-fondo: #eceef3;
   --gris-texto: #565b73;
+  --fondo-app: #f3f4fa;
+  --sombra-tarjeta: 0 1px 2px rgb(20 23 43 / 0.05);
+  --sombra-flota: 0 1px 2px rgb(20 23 43 / 0.06), 0 14px 36px -18px rgb(20 23 43 / 0.4);
   font-family: var(--fuente-propia);
-  background: var(--blanco);
+  background: var(--fondo-app);
 }
 
 .panel a {
@@ -48,6 +51,53 @@
 
 .cifras {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+.cifra {
+  border-radius: 20px;
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.panel :is(.whatsapp, .tabla-marco, .movimiento, .saldo, .desplegable) {
+  border-color: transparent;
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.pedido {
+  border-color: transparent;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--acento) 9%, white);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.vacio {
+  background: var(--blanco);
+}
+
+.panel__contenido .segmentado {
+  background-color: var(--blanco);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.panel__contenido :is(.formulario > .grupo, .dialogo) .segmentado {
+  background-color: var(--papel);
+  box-shadow: none;
+}
+
+.panel__contenido .formulario > .grupo:not(.dialogo *) {
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--blanco);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.panel__contenido .formulario > .grupo + .grupo:not(.dialogo *) {
+  padding-top: 22px;
+  border-top: 0;
 }
 
 .panel__contenido--angosto {
@@ -56,13 +106,16 @@
 
 .panel-nav {
   position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  left: 10px;
   z-index: 30;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--borde);
-  background: var(--blanco);
+  padding: 6px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: var(--sombra-flota);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
 }
 
 .panel-nav > .panel-nav__marca {
@@ -131,8 +184,9 @@
 }
 
 .panel-nav[data-abierta] {
-  box-shadow: 0 -16px 40px rgb(20 23 43 / 0.16);
-  border-radius: 22px 22px 0 0;
+  box-shadow:
+    var(--sombra-flota),
+    0 -16px 40px rgb(20 23 43 / 0.16);
 }
 
 .panel-nav[data-abierta] .panel-nav__extra {
@@ -149,8 +203,10 @@
 }
 
 .cinta {
-  margin: 0;
-  padding: 10px 20px;
+  width: min(1152px, calc(100% - 2.5rem));
+  margin: 12px auto 0;
+  padding: 12px 18px;
+  border-radius: 16px;
   background: var(--acento-suave);
   font-size: 0.9rem;
   line-height: 1.4;
@@ -283,8 +339,10 @@
   gap: 14px;
   align-items: center;
   padding: 10px;
-  border: 2px solid var(--borde);
+  border: 2px solid transparent;
   border-radius: 20px;
+  background: var(--blanco);
+  box-shadow: var(--sombra-tarjeta);
   cursor: pointer;
   transition:
     border-color 0.18s ease,
@@ -499,7 +557,8 @@
   justify-content: space-between;
   padding: 16px 18px;
   border-radius: 18px;
-  background: var(--papel);
+  background: var(--blanco);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .link-tienda b {
@@ -544,7 +603,8 @@
   justify-content: space-between;
   padding: 18px 20px;
   border-radius: 22px;
-  background: var(--papel);
+  background: var(--blanco);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .encendido[data-activo] {
@@ -812,7 +872,7 @@
   min-height: 300px;
   padding: 12px;
   border-radius: 22px;
-  background: var(--papel);
+  background: #e8eaf4;
   scroll-snap-align: start;
   transition: background-color 0.16s ease;
 }
@@ -953,21 +1013,25 @@
 @media (min-width: 960px) {
   .panel {
     display: grid;
-    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
   }
 
   .panel-nav {
     position: sticky;
-    top: 0;
+    top: 12px;
     right: auto;
+    bottom: auto;
+    left: auto;
     align-self: start;
     display: flex;
     flex-direction: column;
     gap: 18px;
-    height: 100dvh;
-    padding: 20px 14px;
-    border-top: 0;
-    border-right: 1px solid var(--borde);
+    height: calc(100dvh - 24px);
+    margin: 12px 0 12px 12px;
+    padding: 18px 12px;
+    border-radius: 24px;
+    background: var(--blanco);
+    box-shadow: var(--sombra-tarjeta);
     overflow-y: auto;
   }
 
@@ -1035,6 +1099,11 @@
   .panel__contenido {
     width: min(1120px, calc(100% - 4rem));
     padding: 2.2rem 0 5rem;
+  }
+
+  .cinta {
+    width: min(1120px, calc(100% - 4rem));
+    margin-top: 16px;
   }
 
   .panel__contenido--angosto {
