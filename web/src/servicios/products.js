@@ -6,6 +6,7 @@ export const adaptarProducto = (id, datos) => ({
   name: datos.name ?? '',
   price: datos.price ?? 0,
   priceX10: datos.priceX10 ?? null,
+  promo: datos.promo ?? null,
   category: datos.category ?? '',
   stock: datos.stock ?? 0,
   description: datos.description ?? '',

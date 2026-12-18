@@ -1,11 +1,13 @@
+import { FileXlsIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useCategorias } from '../contexto/Tienda'
 import { STOCK_BAJO } from './constantes'
 import { actualizarProducto, guardarCosto, sumarStock } from '../servicios/catalogo'
-import { formatearPrecio } from '../../../compartido/precios.js'
+import { formatearPrecio, precioDeVenta } from '../../../compartido/precios.js'
 import { useDatos } from './datos'
+import CargaExcel from './CargaExcel'
 import ProductoEditor from './ProductoEditor'
-import { Campo, Cifras, Etiqueta, Icono, NumeroEditable, numeroSeguro, useAccion } from './ui'
+import { Campo, Cifras, Etiqueta, Icono, NumeroEditable, numeroSeguro, promoValida, useAccion } from './ui'
 
 const ESTADOS = {
   todos: 'Todos',
@@ -69,7 +71,7 @@ function Stock() {
 
   const unidades = productos.reduce((s, p) => s + Math.max(0, p.stock), 0)
   const valorCosto = productos.reduce((s, p) => s + Math.max(0, p.stock) * p.cost, 0)
-  const valorVenta = productos.reduce((s, p) => s + Math.max(0, p.stock) * p.price, 0)
+  const valorVenta = productos.reduce((s, p) => s + Math.max(0, p.stock) * precioDeVenta(p), 0)
   const agotados = productos.filter((p) => p.stock <= 0).length
   const bajos = productos.filter((p) => p.stock > 0 && p.stock <= STOCK_BAJO).length
   const sinCosto = productos.filter((p) => !p.cost).length
@@ -90,7 +92,7 @@ function Stock() {
 
   const ordenarPor = (campo) => setOrden((actual) => ({ campo, sentido: actual.campo === campo ? -actual.sentido : 1 }))
 
-  const productoEditado = editando && editando !== 'nuevo' && productos.find((p) => p.id === editando)
+  const productoEditado = editando && !['nuevo', 'excel'].includes(editando) && productos.find((p) => p.id === editando)
 
   return (
     <main className="panel__contenido">
@@ -102,10 +104,16 @@ function Stock() {
             ven en la tienda al instante.
           </p>
         </div>
-        <button type="button" className="btn" onClick={() => setEditando('nuevo')}>
-          <Icono nombre="mas" />
-          Agregar producto
-        </button>
+        <div className="acciones">
+          <button type="button" className="btn btn--suave" onClick={() => setEditando('excel')}>
+            <FileXlsIcon size={18} weight="bold" />
+            Cargar desde Excel
+          </button>
+          <button type="button" className="btn" onClick={() => setEditando('nuevo')}>
+            <Icono nombre="mas" />
+            Agregar producto
+          </button>
+        </div>
       </header>
 
       <Cifras
@@ -174,7 +182,11 @@ function Stock() {
             <p className="vacio__titulo">
               {productos.length === 0 ? 'Todavía no hay productos' : 'Ningún producto coincide con los filtros'}
             </p>
-            {productos.length === 0 && <p>Tocá “Agregar producto” para cargar el primero.</p>}
+            {productos.length === 0 && (
+              <p>
+                Tocá “Agregar producto” para cargar el primero, o “Cargar desde Excel” para subir muchos de una vez.
+              </p>
+            )}
           </div>
         ) : (
           <div className="tabla-marco">
@@ -187,6 +199,7 @@ function Stock() {
                   <EncabezadoOrden campo="precio" orden={orden} onOrdenar={ordenarPor}>
                     Precio
                   </EncabezadoOrden>
+                  <th scope="col">Promo</th>
                   <th scope="col">Desde {pack}</th>
                   <th scope="col">Costo</th>
                   <EncabezadoOrden campo="stock" orden={orden} onOrdenar={ordenarPor}>
@@ -214,6 +227,7 @@ function Stock() {
       </section>
 
       {editando === 'nuevo' && <ProductoEditor producto={null} onClose={() => setEditando(null)} />}
+      {editando === 'excel' && <CargaExcel onClose={() => setEditando(null)} />}
       {productoEditado && <ProductoEditor producto={productoEditado} onClose={() => setEditando(null)} />}
     </main>
   )
@@ -259,6 +273,14 @@ function FilaProducto({ producto, categoria, reservadas, onEditar }) {
           prefijo="$"
           etiqueta={`Precio de ${name}`}
           onGuardar={async (valor) => actualizarProducto(id, { price: exigirNumero(valor) })}
+        />
+      </td>
+      <td data-etiqueta="Promo">
+        <NumeroEditable
+          valor={producto.promo ?? null}
+          prefijo="$"
+          etiqueta={`Precio de promoción de ${name} (vacío: sin promoción; menor al precio)`}
+          onGuardar={async (valor) => actualizarProducto(id, { promo: promoValida(valor, producto.price) })}
         />
       </td>
       <td data-etiqueta="Por mayor">

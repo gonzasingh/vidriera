@@ -2,7 +2,7 @@ import { CheckIcon, PlusIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTienda } from '../contexto/Tienda'
-import { formatearPrecio } from '../../../compartido/precios.js'
+import { descuentoPromo, enPromo, formatearPrecio, precioDeVenta, precioPorMayor } from '../../../compartido/precios.js'
 
 export function Foto({ producto, className = '' }) {
   return producto.img ? (
@@ -18,6 +18,7 @@ export default function TarjetaProducto({ producto, indice = 0, alSumar }) {
   const { tienda, a, muestra } = useTienda()
   const [sumado, setSumado] = useState(false)
   const agotado = producto.stock <= 0
+  const mayor = precioPorMayor(producto)
   const directo = alSumar && producto.options.length === 0 && !agotado
   const ruta = a(`/producto/${producto.id}`)
   const Enlace = muestra ? 'span' : Link
@@ -34,19 +35,28 @@ export default function TarjetaProducto({ producto, indice = 0, alSumar }) {
       <Enlace className="producto__foto" {...destino} tabIndex={-1} aria-hidden="true">
         <Foto producto={producto} />
       </Enlace>
+      {enPromo(producto) && !agotado && <span className="producto__promo">−{descuentoPromo(producto)}%</span>}
       <div className="producto__datos">
         <h3>
           <Enlace className="producto__enlace" {...destino}>
             {producto.name}
           </Enlace>
         </h3>
-        <p className="producto__precio">{formatearPrecio(producto.price)}</p>
+        <p className="producto__precio">
+          {formatearPrecio(precioDeVenta(producto))}
+          {enPromo(producto) && (
+            <del>
+              <span className="oculto">Antes: </span>
+              {formatearPrecio(producto.price)}
+            </del>
+          )}
+        </p>
         {agotado ? (
           <p className="producto__nota">Sin stock</p>
         ) : (
-          producto.priceX10 && (
+          mayor && (
             <p className="producto__nota">
-              {formatearPrecio(producto.priceX10)} desde {tienda.compra.pack}
+              {formatearPrecio(mayor)} desde {tienda.compra.pack}
             </p>
           )
         )}

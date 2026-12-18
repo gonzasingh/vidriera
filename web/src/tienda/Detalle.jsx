@@ -5,7 +5,7 @@ import { useCart } from '../contexto/Carrito'
 import { useTienda } from '../contexto/Tienda'
 import { getFotos, getProductById } from '../servicios/products'
 import { urlWhatsapp } from '../utiles/whatsapp'
-import { formatearPrecio } from '../../../compartido/precios.js'
+import { enPromo, formatearPrecio, precioDeVenta, precioPorMayor } from '../../../compartido/precios.js'
 import Contador from './Contador'
 import NoEncontrado from './NoEncontrado'
 import { Foto } from './TarjetaProducto'
@@ -108,10 +108,21 @@ function Ficha({ producto }) {
         {menu.nombreDe(producto.category) || 'Productos'}
       </Link>
       <h1>{producto.name}</h1>
-      <p className="detalle__precio">{formatearPrecio(producto.price)}</p>
-      {producto.priceX10 && (
+      <p className="detalle__precio">
+        {formatearPrecio(precioDeVenta(producto))}
+        {enPromo(producto) && (
+          <del>
+            <span className="oculto">Antes: </span>
+            {formatearPrecio(producto.price)}
+          </del>
+        )}
+      </p>
+      {enPromo(producto) && (
+        <p className="detalle__ahorro">Ahorrás {formatearPrecio(producto.price - producto.promo)}</p>
+      )}
+      {precioPorMayor(producto) && (
         <p className="detalle__mayor">
-          {formatearPrecio(producto.priceX10)} cada una llevando {tienda.compra.pack} iguales
+          {formatearPrecio(precioPorMayor(producto))} cada una llevando {tienda.compra.pack} iguales
         </p>
       )}
       {producto.description && <p className="detalle__descripcion">{producto.description}</p>}

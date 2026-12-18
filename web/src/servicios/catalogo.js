@@ -54,3 +54,36 @@ export const eliminarProducto = async (id) => {
   guardarFotos(lote, id, [])
   await lote.commit()
 }
+
+const POR_LOTE = 400
+
+export const cargarPlanilla = async ({ filas, productos, alAvanzar = () => {} }) => {
+  let ultimo = productos.reduce((maximo, p) => Math.max(maximo, Number(p.id) || 0), 0)
+  const pasos = filas.flatMap((fila) => {
+    if (fila.accion === 'crear') {
+      ultimo += 1
+      const id = String(ultimo)
+      return [
+        (lote) =>
+          lote.set(documento('products', id), {
+            ...fila.campos,
+            img: '',
+            fotos: 0,
+            order: Number(id),
+            createdAt: serverTimestamp(),
+          }),
+        (lote) => lote.set(documento('costs', id), { cost: numero(fila.costo) }),
+      ]
+    }
+    return [
+      (lote) => lote.update(documento('products', fila.id), { ...fila.campos, updatedAt: serverTimestamp() }),
+      ...(fila.costo === null ? [] : [(lote) => lote.set(documento('costs', fila.id), { cost: numero(fila.costo) })]),
+    ]
+  })
+  for (let desde = 0; desde < pasos.length; desde += POR_LOTE) {
+    const lote = writeBatch(db)
+    pasos.slice(desde, desde + POR_LOTE).forEach((paso) => paso(lote))
+    await lote.commit()
+    alAvanzar(Math.min(desde + POR_LOTE, pasos.length) / pasos.length)
+  }
+}

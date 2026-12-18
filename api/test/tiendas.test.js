@@ -53,6 +53,28 @@ test('el pedido usa los precios y el stock de la base, no los del navegador', as
   assert.match(pedido.mensaje, /Talle: M/)
 })
 
+test('con precio de promoción el pedido cobra la promo y el precio por mayor solo si es menor', async () => {
+  const { operaciones, db } = preparar()
+  await db.doc('tiendas/norte/products/1').update({ promo: 70000 })
+  await db.doc('tiendas/norte/products/2').update({ promo: 8000 })
+  const pedido = await operaciones.crearPedido({
+    tiendaId: 'norte',
+    comprador: COMPRADOR,
+    items: [
+      { id: '1', quantity: 1, selection: [{ label: 'Talle', value: 'S' }] },
+      { id: '2', quantity: 10, selection: [] },
+    ],
+  })
+  assert.equal(pedido.total, 70000 + 10 * 8000)
+  await db.doc('tiendas/norte/products/1').update({ promo: 95000 })
+  const sinPromo = await operaciones.crearPedido({
+    tiendaId: 'norte',
+    comprador: { ...COMPRADOR, phone: '3834 55-9999' },
+    items: [{ id: '1', quantity: 1, selection: [{ label: 'Talle', value: 'M' }] }],
+  })
+  assert.equal(sinPromo.total, 89000)
+})
+
 test('rechaza pedidos sin stock, sin opciones o incompletos y no toca nada', async () => {
   const { operaciones, leer } = preparar()
   const pedir = (items, comprador = COMPRADOR) => operaciones.crearPedido({ tiendaId: 'norte', comprador, items })

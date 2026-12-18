@@ -8,7 +8,7 @@ import { miniaturaDe, prepararFoto } from '../utiles/imagen'
 import { MAX_FOTOS } from '../../../compartido/tienda.js'
 import { permite } from '../../../compartido/planes.js'
 import { useDatos } from './datos'
-import { Campo, Confirmar, Dialogo, Icono, numeroSeguro, useAccion, useDialogo } from './ui'
+import { Campo, Confirmar, Dialogo, Icono, numeroSeguro, promoValida, useAccion, useDialogo } from './ui'
 
 const MAX_OPCIONES = 5
 
@@ -28,6 +28,7 @@ const inicial = (producto, categoria) => ({
   container: producto?.container ?? '',
   price: producto ? String(producto.price) : '',
   priceX10: producto?.priceX10 ? String(producto.priceX10) : '',
+  promo: producto?.promo ? String(producto.promo) : '',
   cost: producto ? String(producto.cost ?? '') : '',
   stock: String(producto?.stock ?? 0),
   description: producto?.description ?? '',
@@ -200,6 +201,7 @@ function FormularioProducto({ producto }) {
         presentation: datos.presentation.trim(),
         container: datos.container.trim(),
         price: numeroSeguro(datos.price),
+        promo: promoValida(datos.promo, datos.price),
         priceX10: mayor > 0 ? mayor : null,
         stock: numeroSeguro(datos.stock),
         description: datos.description.trim(),
@@ -273,6 +275,9 @@ function FormularioProducto({ producto }) {
               value={datos.price}
               onChange={cambiar('price')}
             />
+          </Campo>
+          <Campo etiqueta="Precio de promoción" ayuda="Opcional. La tienda muestra el precio de antes tachado">
+            <input type="number" inputMode="numeric" min="0" step="1" value={datos.promo} onChange={cambiar('promo')} />
           </Campo>
           <Campo etiqueta={`Precio desde ${pack} unidades`} ayuda="Por unidad. Vacío: sin precio por mayor">
             <input

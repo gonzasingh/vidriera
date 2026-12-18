@@ -1285,7 +1285,7 @@ html.con-dialogo {
 }
 
 .tabla__producto {
-  min-width: 260px;
+  min-width: 190px;
 }
 
 .tabla__accion {
@@ -1342,7 +1342,7 @@ html.con-dialogo {
   position: relative;
   display: inline-flex;
   align-items: center;
-  width: 124px;
+  width: 108px;
 }
 
 .numero-editable__prefijo {

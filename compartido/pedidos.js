@@ -1,4 +1,4 @@
-import { calcularPrecios, formatearPrecio } from './precios.js'
+import { calcularPrecios, formatearPrecio, precioDeVenta, precioPorMayor } from './precios.js'
 import { normalizarTelefono } from './telefono.js'
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -86,8 +86,8 @@ export function crearPedidos({ db, FieldValue, fallar, azar }) {
         name: producto.name,
         selection: revisarSeleccion(producto, item.selection),
         quantity: item.quantity,
-        price: producto.price,
-        priceX10: producto.priceX10 ?? null,
+        price: precioDeVenta(producto),
+        priceX10: precioPorMayor(producto),
       }
     })
     const unidades = {}

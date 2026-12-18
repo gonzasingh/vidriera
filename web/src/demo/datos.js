@@ -79,6 +79,7 @@ const PRODUCTOS = [
     description: 'Serigrafía a tres colores sobre algodón azul noche.',
   }),
   prod('8', 'Jogger de frisa', 'pantalones', 46000, 15, jogger, {
+    promo: 39000,
     tags: ['negro', 'gris', 'jogging', 'frisa'],
     description: 'Cintura ancha con cordón y puño en el tobillo.',
   }),

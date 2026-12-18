@@ -287,3 +287,10 @@ export function NumeroEditable({ valor, onGuardar, etiqueta, min = 0, prefijo, c
 }
 
 export const numeroSeguro = (valor) => Math.max(0, Math.round(Number(valor) || 0))
+
+export const promoValida = (valor, precio) => {
+  const promo = numeroSeguro(valor)
+  if (!promo) return null
+  if (promo >= numeroSeguro(precio)) throw new Error('El precio de promoción tiene que ser menor al precio')
+  return promo
+}

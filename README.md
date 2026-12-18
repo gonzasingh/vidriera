@@ -82,7 +82,7 @@ Lo que carga el cliente:
 | --- | --- |
 | Ventas | Pedidos de la tienda y del chat, ventas en persona, cobros parciales |
 | Chats | Tablero de oportunidades (Pro) |
-| Stock | Productos, hasta 4 fotos, opciones, precio por mayor, costo y unidades |
+| Stock | Productos, hasta 4 fotos, opciones, precio de promoción, precio por mayor, costo y unidades. Se cargan y actualizan en lote con una planilla de Excel o CSV |
 | Caja | Efectivo y cuenta, egresos e ingresos |
 | Banners | Carrusel de la portada, con fechas |
 | Categorías | Menú de la tienda |

@@ -701,10 +701,45 @@
 }
 
 .producto__precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4em;
   white-space: nowrap;
   font-size: clamp(1.02rem, 0.8rem + 1.4cqi, 1.18rem);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+}
+
+.producto__precio del,
+.detalle__precio del {
+  color: var(--texto-suave);
+  font-size: 0.78em;
+  font-weight: 500;
+}
+
+.producto__promo {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: 0.8rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .producto__nota {
@@ -864,9 +899,19 @@
 }
 
 .detalle__precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4em;
   font-size: 1.75rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+}
+
+.detalle__ahorro {
+  margin-top: -10px;
+  color: var(--principal-texto);
+  font-weight: 650;
 }
 
 .detalle__mayor {

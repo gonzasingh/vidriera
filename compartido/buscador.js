@@ -1,3 +1,5 @@
+import { precioDeVenta } from './precios.js'
+
 const VACIAS = new Set([
   'de',
   'del',
@@ -62,7 +64,7 @@ export function buscarProductos(
   const enCategoria = normalizar(categoria)
 
   return productos
-    .filter((p) => !precioMaximo || p.price <= precioMaximo)
+    .filter((p) => !precioMaximo || precioDeVenta(p) <= precioMaximo)
     .filter(
       (p) =>
         !enCategoria ||

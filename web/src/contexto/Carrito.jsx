@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { calcularPrecios } from '../../../compartido/precios.js'
+import { calcularPrecios, precioDeVenta, precioPorMayor } from '../../../compartido/precios.js'
 import { useTienda } from './Tienda'
 
 const CarritoContexto = createContext(null)
@@ -61,7 +61,8 @@ export function Carrito({ children }) {
       if (prev.some((p) => p.lineId === lineId)) {
         return prev.map((p) => (p.lineId === lineId ? { ...p, quantity: p.quantity + sumar } : p))
       }
-      const { id, name, price, priceX10, img, category, stock } = item
+      const { id, name, img, category, stock } = item
+      const [price, priceX10] = [precioDeVenta(item), precioPorMayor(item)]
       return [...prev, { lineId, id, name, price, priceX10, img, category, stock, selection, quantity: sumar }]
     })
   }

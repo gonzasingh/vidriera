@@ -1,7 +1,7 @@
 import { buscarProductos, normalizar } from './buscador.js'
 import { MODELO_BASE } from './gemini.js'
 import { enMs, permite } from './planes.js'
-import { formatearPrecio } from './precios.js'
+import { enPromo, formatearPrecio, precioDeVenta, precioPorMayor } from './precios.js'
 import { linkWhatsApp, normalizarTelefono, telefonoLegible } from './telefono.js'
 
 export const ETAPAS = {
@@ -304,13 +304,15 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
         selection: (i.opciones ?? []).map((o) => ({ label: o.nombre, value: o.valor })),
       }))
     const paraModelo = (p) => {
-      anotarPrecios(p.price, p.priceX10)
+      const mayor = precioPorMayor(p)
+      anotarPrecios(p.price, precioDeVenta(p), mayor)
       return {
         id: p.id,
         nombre: p.name,
         categoria: nombreCategoria(p.category),
-        precio: p.price,
-        ...(p.priceX10 ? { [`precio_desde_${tienda.compra?.pack ?? 10}_unidades`]: p.priceX10 } : {}),
+        precio: precioDeVenta(p),
+        ...(enPromo(p) ? { en_promocion: true, precio_sin_promocion: p.price } : {}),
+        ...(mayor ? { [`precio_desde_${tienda.compra?.pack ?? 10}_unidades`]: mayor } : {}),
         stock: Math.max(0, p.stock),
         opciones: (p.options ?? []).map((o) => ({ nombre: o.label, valores: o.choices })),
         descripcion: recortar(p.description, 240),
@@ -342,7 +344,7 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
           .filter(Boolean)
           .slice(0, MAX_FICHAS)
         elegidos.forEach((p) => {
-          anotarPrecios(p.price)
+          anotarPrecios(p.price, precioDeVenta(p))
           if (!ficha.fichas.some((f) => f.id === p.id)) ficha.fichas.push(p)
         })
         return elegidos.length > 0
@@ -580,7 +582,10 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
     const mensajes = [
       ...(respuesta ? [{ texto: respuesta }] : []),
       ...ficha.fichas.map((p) => ({
-        texto: [`${p.name}: ${formatearPrecio(p.price)}`, linkDe(tienda, `/producto/${p.id}`)]
+        texto: [
+          `${p.name}: ${formatearPrecio(precioDeVenta(p))}${enPromo(p) ? ` (antes ${formatearPrecio(p.price)})` : ''}`,
+          linkDe(tienda, `/producto/${p.id}`),
+        ]
           .filter(Boolean)
           .join('\n'),
         foto: p.img || '',
