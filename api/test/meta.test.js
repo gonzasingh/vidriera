@@ -62,7 +62,7 @@ test('un mensaje de Meta se contesta una sola vez aunque llegue repetido', async
     .doc('aviso')
     .set({ telefono: '5493834001111', texto: 'Lucía necesita una persona', estado: 'pendiente' })
   llamadas.length = 0
-  await canal.recibir(cuerpo, agente)
+  assert.equal(await canal.recibir(cuerpo, agente), 'Respondió en norte')
   await canal.recibir(cuerpo, agente)
   const enviados = llamadas.filter(([url]) => url.endsWith('/messages'))
   assert.equal(enviados.length, 2)
@@ -70,4 +70,27 @@ test('un mensaje de Meta se contesta una sola vez aunque llegue repetido', async
   assert.equal(JSON.parse(enviados[1][1].body).to, '5493834001111')
   assert.equal((await leer('tiendas/norte/salida/aviso')).estado, 'enviado')
   assert.ok(modelo.pedidos[0].contenidos.at(-1).parts[0].inlineData)
+})
+
+test('si Meta rechaza un número argentino con 9, responde al mismo número sin el 9', async () => {
+  const destinos = []
+  const pedir = async (url, opciones = {}) => {
+    if (!url.endsWith('/messages')) return respuesta({ display_phone_number: '+54 9 383 400-0000' })
+    const { to } = JSON.parse(opciones.body)
+    destinos.push(to)
+    if (to.startsWith('549'))
+      return {
+        ok: false,
+        status: 400,
+        json: async () => ({ error: { code: 131030, message: 'Recipient phone number not in allowed list' } }),
+      }
+    return respuesta({ messages: [{ id: 'x' }] })
+  }
+  let canal
+  const { operaciones } = preparar({ meta: (deps) => (canal = crearMeta({ ...deps, pedir })) })
+  await operaciones.conectarMeta({ tiendaId: 'norte', phoneNumberId: '1234567890', token: 'x'.repeat(60) }, DUENIO)
+  const tienda = { id: 'norte', whatsapp: { phoneNumberId: '1234567890' } }
+  await canal.enviar(tienda, '5493834551234', [{ texto: 'Hola' }, { texto: '¿Qué talle?' }])
+  assert.deepEqual(destinos, ['5493834551234', '543834551234', '543834551234'])
+  await assert.rejects(canal.enviar(tienda, '549383455', [{ texto: 'Hola' }]), /#131030/)
 })

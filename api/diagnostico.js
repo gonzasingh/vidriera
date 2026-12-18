@@ -27,3 +27,21 @@ export const diagnosticar = (e, proyecto = '', cuenta = '') => {
   if (e?.code === 16) return 'La clave de la cuenta de servicio no sirve: bajá una nueva'
   return `Firestore respondió con error ${e?.code ?? 'desconocido'}`
 }
+
+const ocultar = (texto) =>
+  texto
+    ? String(texto)
+        .replace(/\d{7,}/g, (n) => `${n.slice(0, 2)}…${n.slice(-4)}`)
+        .slice(0, 300)
+    : null
+
+const fecha = (t) => t?.toDate?.().toISOString() ?? null
+
+export const resumirWhatsApp = (datos = {}, conectadas = null) => ({
+  tiendasConectadas: conectadas,
+  ultimoAvisoDeMeta: fecha(datos.ultimoAviso),
+  ultimoMensaje: fecha(datos.ultimoMensaje),
+  resultado: ocultar(datos.resultado),
+  error: ocultar(datos.error),
+  firmaInvalida: fecha(datos.firmaInvalida),
+})

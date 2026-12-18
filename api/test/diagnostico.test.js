@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { compararProyectos, diagnosticar, leerCuentaDeServicio } from '../diagnostico.js'
+import { compararProyectos, diagnosticar, leerCuentaDeServicio, resumirWhatsApp } from '../diagnostico.js'
 
 test('la clave de Firebase se lee entera o se avisa qué falta', () => {
   assert.match(leerCuentaDeServicio('').problema, /Falta/)
@@ -28,4 +28,12 @@ test('separa Firestore apagado de falta de permiso', () => {
   )
   assert.match(diagnosticar(Object.assign(new Error('5 NOT_FOUND'), { code: 5 })), /No existe la base/)
   assert.match(diagnosticar(new Error('Could not load the default credentials')), /Falta FIREBASE/)
+})
+
+test('el resumen de WhatsApp no muestra números completos', () => {
+  const r = resumirWhatsApp({ resultado: 'Llegó un mensaje al número 1234567890123', error: null }, 2)
+  assert.equal(r.resultado, 'Llegó un mensaje al número 12…0123')
+  assert.equal(r.tiendasConectadas, 2)
+  assert.equal(r.ultimoAvisoDeMeta, null)
+  assert.deepEqual(resumirWhatsApp(undefined).resultado, null)
 })

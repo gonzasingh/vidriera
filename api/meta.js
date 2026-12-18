@@ -21,7 +21,8 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
     const json = await respuesta.json().catch(() => ({}))
     if (!respuesta.ok) {
       const e = json.error ?? {}
-      throw new Error(`Meta respondió: ${e.error_data?.details ?? e.message ?? `error ${respuesta.status}`}`)
+      const detalle = e.error_data?.details ?? e.message ?? `error ${respuesta.status}`
+      throw Object.assign(new Error(`Meta respondió${e.code ? ` (#${e.code})` : ''}: ${detalle}`), { codigo: e.code })
     }
     return json
   }
@@ -52,16 +53,22 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
   async function enviar(tienda, telefono, mensajes) {
     const token = await tokenDe(tienda)
     const numero = tienda.whatsapp.phoneNumberId
+    let destino = telefono
     for (const mensaje of mensajes) {
-      await llamar(`${numero}/messages`, token, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to: telefono,
-          ...(await mensajeDe(numero, token, mensaje)),
-        }),
-      })
+      const mandar = async (a) =>
+        llamar(`${numero}/messages`, token, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messaging_product: 'whatsapp', to: a, ...(await mensajeDe(numero, token, mensaje)) }),
+        })
+      try {
+        await mandar(destino)
+      } catch (e) {
+        const sinNueve = /^549\d{10}$/.test(destino) && `54${destino.slice(3)}`
+        if (e.codigo !== 131030 || !sinNueve) throw e
+        destino = sinNueve
+        await mandar(destino)
+      }
     }
   }
 
@@ -79,6 +86,7 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
   }
 
   async function recibir(cuerpo, agente) {
+    let resultado = null
     const cambios = (cuerpo.entry ?? []).flatMap((e) => e.changes ?? []).map((c) => c.value ?? {})
     for (const { metadata, contacts = [], messages = [] } of cambios) {
       if (messages.length === 0) continue
@@ -87,7 +95,10 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
         .where('whatsapp.phoneNumberId', '==', metadata?.phone_number_id ?? '')
         .limit(1)
         .get()
-      if (snap.empty) continue
+      if (snap.empty) {
+        resultado = `Llegó un mensaje al número ${metadata?.phone_number_id ?? ''}, pero ninguna tienda lo tiene conectado`
+        continue
+      }
       const tienda = { id: snap.docs[0].id, ...snap.docs[0].data() }
       for (const m of messages) {
         const visto = db.collection('tiendas').doc(tienda.id).collection('recibidos').doc(m.id.replaceAll('/', '_'))
@@ -98,7 +109,7 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
         if (!nuevo) continue
         const archivo = m.image?.id ?? m.audio?.id
         const adjunto = archivo ? await bajarArchivo(tienda, archivo).catch(() => null) : null
-        const { mensajes } = await agente.atender({
+        const { mensajes, silencio } = await agente.atender({
           tiendaId: tienda.id,
           telefono: m.from,
           nombre: contacts.find((c) => c.wa_id === m.from)?.profile?.name ?? '',
@@ -106,9 +117,16 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
           adjunto,
         })
         if (mensajes.length > 0) await enviar(tienda, m.from, mensajes)
+        resultado =
+          mensajes.length > 0
+            ? `Respondió en ${tienda.id}`
+            : silencio
+              ? `El agente de ${tienda.id} está apagado o esa charla la atiende una persona`
+              : `El agente de ${tienda.id} no armó respuesta`
       }
       await despachar(tienda)
     }
+    return resultado
   }
 
   async function despachar(tienda) {

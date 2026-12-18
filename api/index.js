@@ -6,7 +6,7 @@ import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
 import { crearCofre } from '../compartido/cofre.js'
 import { crearGemini } from '../compartido/gemini.js'
 import { crearOperaciones } from '../compartido/operaciones.js'
-import { compararProyectos, diagnosticar, leerCuentaDeServicio } from './diagnostico.js'
+import { compararProyectos, diagnosticar, leerCuentaDeServicio, resumirWhatsApp } from './diagnostico.js'
 import { crearMeta, firmaValida } from './meta.js'
 import { atender, fallar } from './protocolo.js'
 
@@ -51,7 +51,14 @@ const { operaciones, agente } = crearOperaciones({
 const app = express()
 app.disable('x-powered-by')
 
+const anotarMeta = (datos) =>
+  db
+    .doc('sistema/whatsapp')
+    .set(datos, { merge: true })
+    .catch((e) => console.error('anotar', e))
+
 let ultimoEstado = { vence: 0, firestore: '', detalle: null }
+let ultimoWhatsApp = { vence: 0, datos: null }
 app.get('/api/estado', async (req, res) => {
   if (Date.now() > ultimoEstado.vence) {
     let firestore = problemaCuenta ?? compararProyectos(cuenta.proyecto, proyectoWeb) ?? 'ok'
@@ -67,6 +74,13 @@ app.get('/api/estado', async (req, res) => {
     }
     ultimoEstado = { vence: Date.now() + 60000, firestore, detalle }
   }
+  if (meta && ultimoEstado.firestore === 'ok' && Date.now() > ultimoWhatsApp.vence) {
+    const [snap, conectadas] = await Promise.all([
+      db.doc('sistema/whatsapp').get(),
+      db.collection('tiendas').where('whatsapp.via', '==', 'meta').count().get(),
+    ]).catch(() => [null, null])
+    ultimoWhatsApp = { vence: Date.now() + 15000, datos: resumirWhatsApp(snap?.data(), conectadas?.data().count) }
+  }
   res.set('Cache-Control', 'no-store').json({
     firestore: ultimoEstado.firestore,
     detalle: ultimoEstado.detalle,
@@ -75,6 +89,7 @@ app.get('/api/estado', async (req, res) => {
     claveCifrado: Boolean(process.env.CLAVE_CIFRADO),
     claveMaestra: Boolean(process.env.CLAVE_MAESTRA),
     meta: Boolean(process.env.META_APP_SECRET && process.env.META_VERIFY_TOKEN),
+    whatsapp: meta ? ultimoWhatsApp.datos : null,
   })
 })
 
@@ -85,13 +100,19 @@ app.get('/api/whatsapp', (req, res) => {
 })
 
 app.post('/api/whatsapp', express.raw({ type: '*/*', limit: '2mb' }), async (req, res) => {
-  if (!meta || !firmaValida(req.body, req.headers['x-hub-signature-256'], process.env.META_APP_SECRET))
+  if (!meta || !firmaValida(req.body, req.headers['x-hub-signature-256'], process.env.META_APP_SECRET)) {
+    if (meta && req.headers['x-hub-signature-256']) await anotarMeta({ firmaInvalida: FieldValue.serverTimestamp() })
     return res.sendStatus(401)
+  }
+  const anotacion = { ultimoAviso: FieldValue.serverTimestamp() }
   try {
-    await meta.recibir(JSON.parse(req.body.toString('utf8')), agente)
+    const resultado = await meta.recibir(JSON.parse(req.body.toString('utf8')), agente)
+    if (resultado) Object.assign(anotacion, { ultimoMensaje: FieldValue.serverTimestamp(), resultado, error: null })
   } catch (e) {
     console.error('whatsapp', e)
+    Object.assign(anotacion, { ultimoMensaje: FieldValue.serverTimestamp(), resultado: 'Falló', error: e.message })
   }
+  await anotarMeta(anotacion)
   res.sendStatus(200)
 })
 
