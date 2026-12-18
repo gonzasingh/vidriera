@@ -32,6 +32,7 @@ import Banners from './Banners'
 import Caja from './Caja'
 import Categorias from './Categorias'
 import { DatosPanelContext, useDatosPanel } from './datos'
+import { problemaDeMeta } from './ConexionWhatsApp'
 import Envios from './Envios'
 import MiTienda from './MiTienda'
 import Oportunidades from './Oportunidades'
@@ -106,11 +107,17 @@ function Navegacion({ avisos }) {
 }
 
 function AvisosDeCuenta() {
-  const { tienda } = useTienda()
+  const { tienda, a } = useTienda()
   const { esMaestra } = useAuth()
   const plan = planDe(tienda)
+  const meta = permite(tienda, 'agente') ? problemaDeMeta(tienda.whatsapp) : null
   return (
     <>
+      {meta?.grave && (
+        <p className="cinta cinta--error" role="alert">
+          {meta.texto} <Link to={a('/panel/agente')}>Ir a Agente</Link>
+        </p>
+      )}
       {esMaestra && (
         <p className="cinta cinta--maestra">
           Estás en el panel de {tienda.nombre} con tu cuenta maestra. <Link to="/admin">Volver a mis tiendas</Link>

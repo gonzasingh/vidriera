@@ -114,11 +114,15 @@ export default function MiTienda() {
                 onChange={cambiar('envios')}
               />
             </Campo>
-            <Campo etiqueta="Formas de pago" className="campo--ancho">
+            <Campo
+              etiqueta="Formas de pago"
+              className="campo--ancho"
+              ayuda="Si cobrás por transferencia, poné el alias o el CBU: el agente los pasa tal cual y nunca inventa otros."
+            >
               <textarea
                 rows={2}
                 maxLength={600}
-                placeholder="Transferencia, efectivo, tarjeta"
+                placeholder="Transferencia al alias mitienda.mp, efectivo, tarjeta"
                 value={datos.pagos}
                 onChange={cambiar('pagos')}
               />

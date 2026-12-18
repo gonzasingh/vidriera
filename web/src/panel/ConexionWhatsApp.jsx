@@ -7,6 +7,41 @@ import { enMs } from '../../../compartido/planes.js'
 import { Campo, Etiqueta, useAccion } from './ui'
 
 const SIN_SENAL = 12 * 60000
+
+const fecha = (ms) =>
+  new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(ms)
+
+export function problemaDeMeta(whatsapp, ahora = Date.now()) {
+  if (whatsapp?.via !== 'meta' || !whatsapp.conectado) return null
+  const { falla, tokenVence } = whatsapp
+  if (falla?.codigo === 190 || (tokenVence > 0 && tokenVence < ahora)) {
+    return {
+      grave: true,
+      texto:
+        'El token de Meta venció o lo dieron de baja: el agente contesta en el panel, pero las respuestas no llegan a WhatsApp. Cargá un token permanente.',
+    }
+  }
+  if (falla?.codigo === 131030) {
+    return {
+      grave: true,
+      texto: 'Meta no deja escribirle a ese número. Con el número de prueba, agregalo como destinatario en Meta.',
+    }
+  }
+  if (falla?.codigo === 131047) {
+    return {
+      grave: true,
+      texto: 'Pasaron más de 24 horas desde el último mensaje del cliente y Meta no deja escribirle sin una plantilla.',
+    }
+  }
+  if (falla) return { grave: true, texto: `Las respuestas del agente no llegan a WhatsApp. ${falla.mensaje}` }
+  if (tokenVence > 0) {
+    return {
+      grave: false,
+      texto: `El token que cargaste vence el ${fecha(tokenVence)}. Ahí el agente deja de llegar a WhatsApp: cargá uno permanente antes.`,
+    }
+  }
+  return null
+}
 const QR_VIEJO = 5 * 60000
 
 function PorWeb() {
@@ -92,10 +127,25 @@ function PorMeta() {
   const conectado = tienda.whatsapp.via === 'meta' && tienda.whatsapp.conectado
   const avisosA = tienda.whatsapp.avisosA ?? ''
   const avisosAca = avisosA.endsWith('/api/whatsapp')
+  const problema = problemaDeMeta(tienda.whatsapp)
 
   return (
     <>
-      {conectado && <Etiqueta tono="ok">Conectado con la API oficial</Etiqueta>}
+      {conectado && (
+        <Etiqueta tono={problema?.grave ? 'error' : 'ok'}>
+          {problema?.grave ? 'Conectado, pero no llegan los mensajes' : 'Conectado con la API oficial'}
+        </Etiqueta>
+      )}
+      {problema && (
+        <div className={`aviso ${problema.grave ? 'aviso--error' : 'aviso--atencion'}`} role="alert">
+          <p>{problema.texto}</p>
+          <p>
+            Se genera en business.facebook.com, Configuración del negocio, Usuarios del sistema: creá uno con rol de
+            administrador, asignale la app y la cuenta de WhatsApp, y tocá Generar token con vencimiento Nunca y los
+            permisos whatsapp_business_messaging y whatsapp_business_management.
+          </p>
+        </div>
+      )}
       {conectado && !tienda.whatsapp.wabaId && (
         <p className="aviso aviso--error">
           Volvé a conectar con el identificador de la cuenta de WhatsApp Business para que lleguen los mensajes.

@@ -12,7 +12,7 @@ export const firmaValida = (cuerpo, firma, secreto) => {
   return esperada.length === recibida.length && timingSafeEqual(esperada, recibida)
 }
 
-export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
+export function crearMeta({ db, FieldValue, cofre, pedir = fetch, appSecret = '' }) {
   const llamar = async (ruta, token, opciones = {}) => {
     const respuesta = await pedir(`${BASE}/${ruta}`, {
       ...opciones,
@@ -72,6 +72,39 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
     }
   }
 
+  const tiendaRef = (tienda) => db.collection('tiendas').doc(tienda.id)
+
+  const anotarFalla = (tienda, e) =>
+    tiendaRef(tienda)
+      .update({
+        'whatsapp.falla': {
+          mensaje: String(e.message).slice(0, 300),
+          codigo: e.codigo ?? null,
+          en: FieldValue.serverTimestamp(),
+        },
+      })
+      .catch(() => {})
+
+  const limpiarFalla = async (tienda) => {
+    if (!tienda.whatsapp?.falla) return
+    tienda.whatsapp.falla = null
+    await tiendaRef(tienda)
+      .update({ 'whatsapp.falla': null })
+      .catch(() => {})
+  }
+
+  async function vencimiento(token) {
+    if (!appSecret) return null
+    try {
+      const { id } = await llamar('app', token)
+      const { data } = await llamar(`debug_token?input_token=${encodeURIComponent(token)}`, `${id}|${appSecret}`)
+      const vence = Number(data?.expires_at)
+      return Number.isFinite(vence) ? vence * 1000 : null
+    } catch {
+      return null
+    }
+  }
+
   async function comprobar(phoneNumberId, token) {
     const { display_phone_number: numero } = await llamar(`${phoneNumberId}?fields=display_phone_number`, token)
     return numero ?? ''
@@ -123,7 +156,15 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
           texto: m.text?.body ?? m.image?.caption ?? (adjunto ? '' : '[archivo]'),
           adjunto,
         })
-        if (mensajes.length > 0) await enviar(tienda, m.from, mensajes)
+        if (mensajes.length > 0) {
+          try {
+            await enviar(tienda, m.from, mensajes)
+          } catch (e) {
+            await anotarFalla(tienda, e)
+            throw e
+          }
+          await limpiarFalla(tienda)
+        }
         resultado =
           mensajes.length > 0
             ? `Respondió en ${tienda.id}`
@@ -150,9 +191,10 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
         await doc.ref.update({ estado: 'enviado' })
       } catch (e) {
         await doc.ref.update({ estado: 'fallido', error: e.message.slice(0, 300) })
+        await anotarFalla(tienda, e)
       }
     }
   }
 
-  return { enviar, comprobar, suscribir, recibir, despachar }
+  return { enviar, comprobar, suscribir, vencimiento, recibir, despachar }
 }

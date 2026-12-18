@@ -1486,3 +1486,18 @@
   margin: 0;
   font-size: 0.95rem;
 }
+
+.cinta--error {
+  background: var(--error-fondo, #fde7e7);
+  color: var(--error, #9f1d1d);
+}
+
+.cinta--error a {
+  color: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.aviso p + p {
+  margin-top: 6px;
+}

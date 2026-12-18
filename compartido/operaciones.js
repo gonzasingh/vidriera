@@ -388,6 +388,7 @@ export function crearOperaciones({
         } catch (e) {
           throw fallar('failed-precondition', `No pudimos suscribir la cuenta a los avisos. ${e.message}`)
         }
+        const tokenVence = (await meta.vencimiento?.(token)) ?? null
         const base = db.collection('tiendas').doc(tienda.id)
         await base
           .collection('privado')
@@ -399,8 +400,10 @@ export function crearOperaciones({
           'whatsapp.wabaId': wabaId,
           'whatsapp.avisosA': avisosA,
           'whatsapp.conectado': true,
+          'whatsapp.tokenVence': tokenVence,
+          'whatsapp.falla': null,
         })
-        return { numero, avisosA }
+        return { numero, avisosA, tokenVence }
       },
 
       async usarWhatsAppWeb(d, quien) {

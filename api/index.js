@@ -35,7 +35,9 @@ const sinCofre = () => {
   throw fallar('failed-precondition', 'Falta configurar CLAVE_CIFRADO en el servidor')
 }
 const cofre = process.env.CLAVE_CIFRADO ? crearCofre(process.env.CLAVE_CIFRADO) : { cerrar: sinCofre, abrir: sinCofre }
-const meta = process.env.META_APP_SECRET ? crearMeta({ db, FieldValue, cofre }) : null
+const meta = process.env.META_APP_SECRET
+  ? crearMeta({ db, FieldValue, cofre, appSecret: process.env.META_APP_SECRET })
+  : null
 const { operaciones, agente } = crearOperaciones({
   db,
   auth: getAuth(),

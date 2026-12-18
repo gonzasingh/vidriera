@@ -120,3 +120,50 @@ test('al conectar se suscribe la cuenta y se ve adónde manda Meta los avisos', 
   assert.equal((await leer('tiendas/norte')).whatsapp.avisosA, 'https://visor.meta.test')
   await assert.rejects(operaciones.conectarMeta({ ...datos, wabaId: '' }, DUENIO), /cuenta de WhatsApp Business/)
 })
+
+test('si Meta rechaza el token queda anotado en la tienda y se limpia al reconectar', async () => {
+  let vencido = true
+  const pedir = async (url, opciones = {}) => {
+    if (url.endsWith('/app')) return respuesta({ id: '555' })
+    if (url.includes('debug_token')) {
+      assert.equal(opciones.headers.Authorization, 'Bearer 555|secreto')
+      return respuesta({ data: { expires_at: 1900000000 } })
+    }
+    if (url.endsWith('/messages') && vencido)
+      return {
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { code: 190, message: 'Authentication Error' } }),
+      }
+    return respuesta({ display_phone_number: '+1 555 632 9865', messages: [{ id: 'x' }] })
+  }
+  let canal
+  const { operaciones, agente, leer } = preparar({
+    modelo: guion('Hola', 'Hola de nuevo'),
+    meta: (deps) => (canal = crearMeta({ ...deps, pedir, appSecret: 'secreto' })),
+  })
+  const datos = { tiendaId: 'norte', phoneNumberId: '1234567890', wabaId: '9876543210', token: 'x'.repeat(60) }
+  const r = await operaciones.conectarMeta(datos, DUENIO)
+  assert.equal(r.tokenVence, 1900000000000)
+  const mensaje = (id) => ({
+    entry: [
+      {
+        changes: [
+          {
+            value: {
+              metadata: { phone_number_id: '1234567890' },
+              messages: [{ id, from: '5493834551234', text: { body: 'Hola' } }],
+            },
+          },
+        ],
+      },
+    ],
+  })
+  await assert.rejects(canal.recibir(mensaje('wamid.a'), agente), /#190/)
+  const conFalla = (await leer('tiendas/norte')).whatsapp
+  assert.equal(conFalla.falla.codigo, 190)
+
+  vencido = false
+  await canal.recibir(mensaje('wamid.b'), agente)
+  assert.equal((await leer('tiendas/norte')).whatsapp.falla, null)
+})

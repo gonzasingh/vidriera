@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { precioInventado, proximoSeguimiento } from '../../compartido/agente.js'
+import { datoDePagoInventado, precioInventado, proximoSeguimiento } from '../../compartido/agente.js'
 import { buscarProductos } from '../../compartido/buscador.js'
 import { DUENIO, guion, preparar, producto } from './base.js'
 
@@ -201,4 +201,33 @@ test('responder a mano toma la conversación y encola el mensaje', async () => {
   await operaciones.responderConversacion({ tiendaId: 'norte', telefono: TEL, texto: 'Soy Matías' }, DUENIO)
   assert.equal((await leer(CHARLA)).atiende, 'persona')
   assert.equal((await db.collection('tiendas/norte/salida').get()).docs[0].data().texto, 'Soy Matías')
+})
+
+test('reconoce un CBU o un alias que no cargó la tienda', () => {
+  const fuentes = 'Transferencia al alias tienda.norte.mp o al CBU 0170099220000012345678'
+  assert.equal(datoDePagoInventado('El alias es tienda.norte.mp.', fuentes), null)
+  assert.equal(datoDePagoInventado('CBU 0170 0992 2000 0012 3456 78', fuentes), null)
+  assert.equal(
+    datoDePagoInventado('Te paso el CBU 0000003100012345678901', fuentes),
+    'El número 0000003100012345678901',
+  )
+  assert.equal(datoDePagoInventado('y alias lila.del.alba', 'Únicamente transferencia'), 'El alias lila.del.alba')
+  assert.equal(datoDePagoInventado('El alias es gonzasingh.mp.', 'Transferencia'), 'El alias gonzasingh.mp')
+  assert.equal(datoDePagoInventado('¿Te paso el alias para transferir? Escribime al 5493834551234', ''), null)
+})
+
+test('si inventa datos para transferir los corrige; si insiste, pasa a una persona', async () => {
+  const corrige = guion('El alias es lila.del.alba', 'Te los pasa alguien del equipo en un rato.')
+  const a = preparar({ modelo: corrige })
+  const r1 = await decir(a.agente, '¿A qué alias transfiero?')
+  assert.equal(r1.mensajes[0].texto, 'Te los pasa alguien del equipo en un rato.')
+  assert.match(corrige.pedidos[1].contenidos.at(-1).parts[0].text, /El alias lila\.del\.alba no figura/)
+
+  const insiste = guion('CBU 0000003100012345678901', 'Es el CBU 0000003100012345678901')
+  const b = preparar({ modelo: insiste })
+  const r2 = await decir(b.agente, 'Pasame el CBU')
+  assert.doesNotMatch(r2.mensajes[0].texto, /0000003100012345678901/)
+  const charla = await b.leer(CHARLA)
+  assert.equal(charla.atiende, 'persona')
+  assert.match(charla.motivo ?? '', /Formas de pago/)
 })

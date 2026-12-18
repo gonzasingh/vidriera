@@ -154,6 +154,26 @@ export const preciosEn = (texto) =>
 export const precioInventado = (texto, conocidos) =>
   preciosEn(texto).find((n) => n > 0 && ![...conocidos].some((k) => k > 0 && n % k === 0 && n / k <= 100)) ?? null
 
+const soloDigitos = (texto) => String(texto ?? '').replace(/\D/g, '')
+
+const ALIAS = /\balias(?:\s+es)?\s*:?\s*["“«']?((?=[a-z0-9.-]*[.\d])[a-z0-9][a-z0-9.-]{4,24})/gi
+
+export function datoDePagoInventado(texto, fuentes) {
+  const conocido = String(fuentes ?? '').toLowerCase()
+  const numeros = new Set(
+    [...conocido.matchAll(/\d[\d\s.-]{17,40}\d/g)].map((m) => soloDigitos(m[0])).filter((n) => n.length >= 18),
+  )
+  for (const m of String(texto ?? '').matchAll(/\d[\d\s.-]{17,40}\d/g)) {
+    const numero = soloDigitos(m[0])
+    if (numero.length >= 18 && ![...numeros].some((n) => n.includes(numero))) return `El número ${numero}`
+  }
+  for (const m of String(texto ?? '').matchAll(ALIAS)) {
+    const alias = m[1].toLowerCase().replace(/[.-]+$/, '')
+    if (alias.length >= 5 && !conocido.includes(alias)) return `El alias ${alias}`
+  }
+  return null
+}
+
 const horaEn = (ms, zona) =>
   Number(new Intl.DateTimeFormat('en-US', { timeZone: zona, hour: 'numeric', hourCycle: 'h23' }).format(new Date(ms)))
 
@@ -194,6 +214,7 @@ const armarSistema = ({ tienda, config, categorias, conversacion, hoy, link }) =
       'Reglas:',
       '- Precios, stock, talles y colores salen solo de las herramientas. Si algo no aparece, decilo y ofrecé lo más parecido que sí haya.',
       '- No inventes descuentos, plazos, formas de pago ni políticas que no estén arriba.',
+      '- CBU, CVU, alias, cuentas y links de pago: copialos tal cual de los datos de arriba. Si no están, no los inventes: decí que te los pasa alguien del equipo y usá derivar_a_persona.',
       '- Si manda una foto, mirala, buscá con su descripción y mostrá lo más parecido aclarando que es similar.',
       '- Si manda un audio, escuchalo y respondé por escrito.',
       '- Llevá la charla hacia la compra con una sola pregunta por mensaje: talle, color, cantidad, envío.',
@@ -419,6 +440,9 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
         ...contenidos.flatMap((c) => c.parts.map((p) => p.text)),
       ].flatMap(preciosEn),
     )
+    const fuentesDePago = [config.instrucciones, config.preguntas, tienda.pagos, tienda.descripcion, tienda.envios]
+      .filter(Boolean)
+      .join('\n')
     const ejecutor = crearEjecutor({ tienda, catalogo, telefono, ficha, precios, conversacion, prueba })
     const sistema = armarSistema({
       tienda,
@@ -455,10 +479,18 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
       if (llamadas.length === 0) {
         texto = dicho
         const inventado = precioInventado(texto, precios)
-        if (inventado === null) break
+        const pago = inventado === null ? datoDePagoInventado(texto, fuentesDePago) : null
+        if (inventado === null && pago === null) break
         if (corregido) {
-          texto = 'Dejame confirmar ese precio con el equipo y te respondo por acá.'
-          Object.assign(ficha, { atiende: 'persona', motivo: 'El agente no encontró el precio en el catálogo' })
+          texto = pago
+            ? 'Los datos para transferir te los paso en un ratito: te los confirma alguien del equipo por acá.'
+            : 'Dejame confirmar ese precio con el equipo y te respondo por acá.'
+          Object.assign(ficha, {
+            atiende: 'persona',
+            motivo: pago
+              ? 'Faltan los datos para transferir: cargalos en Formas de pago, en Mi tienda'
+              : 'El agente no encontró el precio en el catálogo',
+          })
           break
         }
         corregido = true
@@ -466,7 +498,9 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
           role: 'user',
           parts: [
             {
-              text: `[Control interno] El precio ${formatearPrecio(inventado)} no sale de las herramientas. Buscalo con buscar_productos o cotizar_pedido y escribí de nuevo la respuesta, sin mencionar este control.`,
+              text: pago
+                ? `[Control interno] ${pago} no figura en los datos de la tienda. No inventes CBU, CVU, alias ni cuentas: si no están en las formas de pago, decí que te los pasa alguien del equipo y usá derivar_a_persona. Escribí de nuevo la respuesta, sin mencionar este control.`
+                : `[Control interno] El precio ${formatearPrecio(inventado)} no sale de las herramientas. Buscalo con buscar_productos o cotizar_pedido y escribí de nuevo la respuesta, sin mencionar este control.`,
             },
           ],
         })
