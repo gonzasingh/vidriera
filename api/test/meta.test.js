@@ -27,7 +27,10 @@ test('un mensaje de Meta se contesta una sola vez aunque llegue repetido', async
   }
   const modelo = guion('Hola, ¿en qué te ayudo?')
   let canal
-  const { operaciones, agente, leer } = preparar({ modelo, meta: (deps) => (canal = crearMeta({ ...deps, pedir })) })
+  const { operaciones, agente, leer, db } = preparar({
+    modelo,
+    meta: (deps) => (canal = crearMeta({ ...deps, pedir })),
+  })
   await operaciones.conectarMeta({ tiendaId: 'norte', phoneNumberId: '1234567890', token: 'x'.repeat(60) }, DUENIO)
   assert.equal((await leer('tiendas/norte')).whatsapp.via, 'meta')
   assert.ok(!(await leer('tiendas/norte/privado/meta')).token.includes('xxxx'))
@@ -54,11 +57,17 @@ test('un mensaje de Meta se contesta una sola vez aunque llegue repetido', async
       },
     ],
   }
+  await db
+    .collection('tiendas/norte/salida')
+    .doc('aviso')
+    .set({ telefono: '5493834001111', texto: 'Lucía necesita una persona', estado: 'pendiente' })
   llamadas.length = 0
   await canal.recibir(cuerpo, agente)
   await canal.recibir(cuerpo, agente)
   const enviados = llamadas.filter(([url]) => url.endsWith('/messages'))
-  assert.equal(enviados.length, 1)
+  assert.equal(enviados.length, 2)
   assert.equal(JSON.parse(enviados[0][1].body).text.body, 'Hola, ¿en qué te ayudo?')
+  assert.equal(JSON.parse(enviados[1][1].body).to, '5493834001111')
+  assert.equal((await leer('tiendas/norte/salida/aviso')).estado, 'enviado')
   assert.ok(modelo.pedidos[0].contenidos.at(-1).parts[0].inlineData)
 })

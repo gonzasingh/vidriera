@@ -107,6 +107,7 @@ export function crearMeta({ db, FieldValue, cofre, pedir = fetch }) {
         })
         if (mensajes.length > 0) await enviar(tienda, m.from, mensajes)
       }
+      await despachar(tienda)
     }
   }
 

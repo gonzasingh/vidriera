@@ -127,18 +127,14 @@ No es la vía oficial: WhatsApp puede bloquear el número. Conviene uno dedicado
 
 ### Con la API de Meta
 
-1. En developers.facebook.com creá una app de tipo Empresa con WhatsApp.
-2. En Vercel cargá `META_APP_SECRET` y `META_VERIFY_TOKEN` (un texto que elijas).
-3. Configurá el webhook con `https://tu-dominio/api/whatsapp` y suscribí `messages`.
-4. Cada cliente carga el identificador de su número y su token en Panel › Agente.
+1. En developers.facebook.com creá una app de tipo Empresa con el caso de uso de WhatsApp.
+2. En Vercel cargá `META_APP_SECRET` (Configuración de la app › Básica › Clave secreta), `META_VERIFY_TOKEN` (un texto que elijas) y `CRON_SECRET` (otro texto al azar de 16 caracteres o más). Después, Redeploy.
+3. En WhatsApp › Configuración de la app, poné `https://tu-dominio/api/whatsapp` como URL de devolución de llamada y el mismo `META_VERIFY_TOKEN`. Suscribí el campo `messages`.
+4. Creá un usuario del sistema en la configuración del negocio de Meta y generá un token permanente con los permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
+5. En Panel › Agente de la tienda (plan Pro), elegí «API oficial de Meta» y cargá el identificador del número y ese token.
+6. Publicá la app de Meta. Para eso pide la URL de privacidad: `https://tu-dominio/privacidad`.
 
-Meta solo deja escribir libremente hasta 24 horas después del último mensaje del cliente, así que el seguimiento sale antes de ese plazo. Para que salga hay que cargar `CRON_SECRET` y sumar esto a `vercel.json`:
-
-```
-"crons": [{ "path": "/api/seguimientos", "schedule": "0 * * * *" }]
-```
-
-En el plan Hobby los cron corren una vez por día.
+Meta solo deja escribir libremente hasta 24 horas después del último mensaje del cliente, así que el seguimiento sale antes de ese plazo. `vercel.json` ya lo programa cada hora: solo hace falta `CRON_SECRET`.
 
 ## Nombre y datos legales
 
