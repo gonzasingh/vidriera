@@ -114,9 +114,39 @@
 }
 
 [data-estilo='neumorfismo'] .producto__foto {
+  position: relative;
   margin: 10px 10px 0;
   border-radius: 20px;
   box-shadow: var(--hondo-chico);
+}
+
+[data-estilo='neumorfismo'] :is(.producto__foto, .galeria__grande):has(> img) {
+  position: relative;
+  padding: 0;
+  background: #fff;
+}
+
+[data-estilo='neumorfismo'] .producto__foto > img {
+  object-fit: cover;
+}
+
+[data-estilo='neumorfismo'] :is(.producto__foto, .galeria__grande):has(> img)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--hondo-chico);
+  pointer-events: none;
+}
+
+[data-estilo='neumorfismo'] :is(.galeria__chicas button, .linea-carrito__foto):has(> img) {
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+}
+
+[data-estilo='neumorfismo'] :is(.galeria__chicas, .linea-carrito__foto) img {
+  object-fit: cover;
 }
 
 [data-estilo='neumorfismo'] .producto__sumar {
