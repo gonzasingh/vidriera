@@ -667,6 +667,26 @@
   transition: transform 0.5s var(--salida);
 }
 
+[data-estilo] .producto .producto__foto:has(> img),
+[data-estilo] .galeria .galeria__grande:has(> img) {
+  padding: 0;
+  background: #fff;
+}
+
+.producto__foto > img {
+  object-fit: cover;
+}
+
+[data-estilo] :is(.galeria__chicas button, .linea-carrito__foto):has(> img) {
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+}
+
+:is(.galeria__chicas, .linea-carrito__foto) img {
+  object-fit: cover;
+}
+
 .sin-foto {
   display: grid;
   place-items: center;

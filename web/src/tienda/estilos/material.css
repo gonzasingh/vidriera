@@ -84,11 +84,11 @@
   transition: border-radius 0.45s var(--salida);
 }
 
-[data-estilo='material'] .producto:nth-child(3n + 2) .producto__foto {
+[data-estilo='material'] .producto:nth-child(3n + 2) .producto__foto:not(:has(> img)) {
   background: var(--acento-suave);
 }
 
-[data-estilo='material'] .producto:nth-child(3n) .producto__foto {
+[data-estilo='material'] .producto:nth-child(3n) .producto__foto:not(:has(> img)) {
   background: var(--secundario-suave);
 }
 
