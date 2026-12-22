@@ -28,6 +28,7 @@ import { destinoDe } from './Ingresar'
 import '../panel/panel.css'
 import '../panel/propio.css'
 import './admin.css'
+import '../panel/tema.css'
 
 const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789'
 const claveNueva = () =>

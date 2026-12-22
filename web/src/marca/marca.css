@@ -20,6 +20,7 @@
   --radio: 20px;
   --sombra: 0 10px 30px rgb(20 23 43 / 0.1);
   --fuente-propia: 'Archivo Variable', system-ui, sans-serif;
+  --titular: 'Noto Sans Variable', var(--fuente-propia);
   --salida: cubic-bezier(0.23, 1, 0.32, 1);
 }
 

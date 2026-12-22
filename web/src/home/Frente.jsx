@@ -101,8 +101,11 @@ export default function Frente({ compra, onPedir, ejemplo }) {
       <div className="frente__texto">
         <h1>
           <span className="frente__linea">Tu tienda online,</span> <span className="frente__linea">con el cierre</span>{' '}
-          <span className="frente__sello" data-texto="por WhatsApp">
-            por WhatsApp
+          <span className="frente__sello">
+            <span className="sr-only">por WhatsApp</span>
+            <svg viewBox="-25 -96 668 140" aria-hidden="true">
+              <text>por WhatsApp</text>
+            </svg>
           </span>
         </h1>
         <p>Elegís el estilo y los colores, cargás tus productos y cada compra te llega armada al chat.</p>
@@ -141,7 +144,7 @@ export default function Frente({ compra, onPedir, ejemplo }) {
             <span className="ficha__icono">
               <WhatsappLogoIcon size={24} weight="fill" />
             </span>
-            <span>
+            <span className="ficha__texto">
               <b>Pedido nuevo</b>
               {compra.comprador}, {compra.unidades} productos
             </span>

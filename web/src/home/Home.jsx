@@ -21,8 +21,7 @@ import stock from './capturas/stock.webp'
 import stockCelular from './capturas/stock-celular.webp'
 import ventas from './capturas/ventas.webp'
 import ventasCelular from './capturas/ventas-celular.webp'
-import '@fontsource-variable/noto-sans/wdth.css'
-import '@fontsource-variable/noto-sans/wdth-italic.css'
+import Barra from './Barra'
 import Charlas from './Charlas'
 import Frente from './Frente'
 import './home.css'
@@ -526,26 +525,7 @@ export default function Home() {
 
   return (
     <div className="home" ref={raiz}>
-      <header className="home__barra">
-        <Marca tam={40} />
-        <nav aria-label="Secciones">
-          <button type="button" onClick={() => bajar('panel')}>
-            Panel
-          </button>
-          <button type="button" onClick={() => bajar('agente')}>
-            Agente
-          </button>
-          <button type="button" onClick={() => bajar('planes')}>
-            Planes
-          </button>
-        </nav>
-        <div className="home__barra-acciones">
-          <Link to="/ingresar">Ingresar</Link>
-          <button type="button" className="cta cta--chica" onClick={() => elegir('')}>
-            Pedir mi tienda
-          </button>
-        </div>
-      </header>
+      <Barra onBajar={bajar} onPedir={() => elegir('')} />
       <main>
         <Frente
           compra={COMPRA}

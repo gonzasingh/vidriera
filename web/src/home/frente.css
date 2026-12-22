@@ -11,6 +11,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: -76px 12px 0;
   padding: calc(76px + clamp(44px, 7vw, 72px)) var(--aire) 24px;
   border-radius: clamp(28px, 3.4vw, 48px);
@@ -214,48 +215,35 @@
 }
 
 .frente__sello {
-  position: relative;
-  isolation: isolate;
-  display: inline-block;
-  margin-top: -0.02em;
-  padding: 0 0.12em;
-  color: var(--tinta);
+  display: block;
+  width: fit-content;
+  margin: -0.04em auto 0;
   font-size: 1.14em;
-  font-stretch: 84%;
-  font-style: italic;
-  font-weight: 860;
-  letter-spacing: -0.02em;
   text-shadow: none;
   rotate: -5deg;
   animation: sello 1s var(--rebote) 0.32s both;
 }
 
-.frente__sello::before {
-  content: attr(data-texto);
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  padding: inherit;
-  color: #fff;
-  -webkit-text-stroke: 0.1em #fff;
-  text-shadow:
-    0.1em 0em 0 #fff,
-    0.092em 0.038em 0 #fff,
-    0.071em 0.071em 0 #fff,
-    0.038em 0.092em 0 #fff,
-    0em 0.1em 0 #fff,
-    -0.038em 0.092em 0 #fff,
-    -0.071em 0.071em 0 #fff,
-    -0.092em 0.038em 0 #fff,
-    -0.1em 0em 0 #fff,
-    -0.092em -0.038em 0 #fff,
-    -0.071em -0.071em 0 #fff,
-    -0.038em -0.092em 0 #fff,
-    -0em -0.1em 0 #fff,
-    0.038em -0.092em 0 #fff,
-    0.071em -0.071em 0 #fff,
-    0.092em -0.038em 0 #fff;
+.frente__sello svg {
+  display: block;
+  width: auto;
+  height: 1.4em;
+  overflow: visible;
   filter: drop-shadow(0 12px 22px rgb(6 50 90 / 0.32));
+}
+
+.frente__sello text {
+  fill: var(--tinta);
+  stroke: #fff;
+  stroke-width: 24px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke fill;
+  font-family: var(--titular);
+  font-size: 100px;
+  font-stretch: 84%;
+  font-style: italic;
+  font-weight: 860;
 }
 
 @keyframes sello {
@@ -402,8 +390,10 @@
   color: #3fb862;
 }
 
-.ficha--pedido span:not(.ficha__icono) {
+.ficha__texto {
+  min-width: 0;
   color: #4a5068;
+  white-space: normal;
 }
 
 .ficha b {
@@ -493,10 +483,30 @@
   justify-content: center;
 }
 
+@media (max-width: 1023px) {
+  .capa,
+  .frente__texto {
+    transform: none;
+  }
+
+  .capa--pedido .ficha {
+    max-width: 100%;
+  }
+
+  .ficha strong {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 419px) {
+  .frente__bandeja {
+    display: grid;
+    width: 100%;
+    border-radius: 32px;
+  }
+
   .frente__bandeja .cta {
-    padding: 0 15px;
-    font-size: 0.95rem;
+    width: 100%;
   }
 
   .ficha--pedido {

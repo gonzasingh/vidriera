@@ -14,14 +14,14 @@
   padding: 9px 13px;
   border-radius: 999px;
   color: #d5d9ea;
-  font-family: var(--fuente-propia);
+  font-family: var(--titular);
   font-size: 0.86rem;
   font-weight: 600;
   text-decoration: none;
 }
 
 .barra-demo a.active {
-  background: var(--cartel);
+  background: linear-gradient(180deg, #fff, #c9f1f8);
   color: var(--tinta);
 }
 

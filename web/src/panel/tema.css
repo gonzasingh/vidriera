@@ -1,0 +1,127 @@
+.panel {
+  --marca: #0a72a8;
+  --marca-oscura: #075885;
+  --marca-clara: #8fd3ea;
+  --marca-suave: #cfeaf5;
+  --marca-fondo: #e2f3fa;
+  --fondo-app: #eef5f9;
+  --vidrio: linear-gradient(180deg, rgb(226 246 251 / 0.92), rgb(194 234 243 / 0.86));
+  --vidrio-borde: inset 0 0 0 1.5px rgb(255 255 255 / 0.75);
+  --boton: linear-gradient(180deg, #33324b, #14172b);
+  --boton-encima: linear-gradient(180deg, #0f86bf, #0a6596);
+  --sombra-tarjeta: 0 1px 2px rgb(8 60 96 / 0.05), 0 10px 30px -22px rgb(8 60 96 / 0.35);
+  --sombra-flota: inset 0 0 0 1.5px rgb(255 255 255 / 0.75), 0 16px 36px -20px rgb(0 50 90 / 0.55);
+
+  background:
+    linear-gradient(180deg, #d8edf6 0, rgb(238 245 249 / 0) 520px) no-repeat,
+    var(--fondo-app);
+}
+
+.panel :is(h1, h2, h3),
+.panel__titulo,
+.panel-nav__marca {
+  font-family: var(--titular);
+  font-stretch: 100%;
+}
+
+.panel__titulo {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.panel .btn {
+  font-family: var(--titular);
+  font-weight: 650;
+}
+
+.panel .btn:not(.btn--suave, .btn--peligro, .btn--peligro-suave) {
+  border-color: transparent;
+  background: var(--boton);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 8px 18px -12px rgb(20 23 43 / 0.7);
+}
+
+.panel .btn--suave {
+  border-color: color-mix(in srgb, var(--marca) 45%, white);
+  background: var(--blanco);
+}
+
+.cifra__valor {
+  font-family: var(--titular);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.panel-nav {
+  background: var(--vidrio);
+}
+
+.panel-nav :is(a, button) {
+  color: #2c4458;
+}
+
+.panel-nav a.active {
+  background: var(--blanco);
+  box-shadow: 0 4px 14px -8px rgb(0 50 90 / 0.5);
+  color: var(--tinta);
+}
+
+.panel-nav a.active .icono {
+  color: var(--marca);
+}
+
+.panel-nav small {
+  background: var(--blanco);
+  color: var(--marca-oscura);
+}
+
+.panel--admin {
+  --fondo-app: #eef5f9;
+}
+
+.panel.panel--admin {
+  background:
+    linear-gradient(180deg, #d8edf6 0, rgb(238 245 249 / 0) 520px) no-repeat,
+    var(--fondo-app);
+}
+
+.admin-barra {
+  border-radius: 999px;
+  background: var(--vidrio);
+  box-shadow: var(--sombra-flota);
+  font-family: var(--titular);
+}
+
+.admin-barra .marca-propia svg {
+  width: auto;
+  height: clamp(24px, 1rem + 1vw, 30px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .panel .btn:not(.btn--suave, .btn--peligro, .btn--peligro-suave):hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--boton-encima);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 10px 22px -10px rgb(10 101 150 / 0.75);
+  }
+
+  .panel .btn--suave:hover:not(:disabled) {
+    border-color: var(--marca);
+    background: var(--marca-fondo);
+    color: var(--marca-oscura);
+  }
+
+  .panel-nav :is(a, button):not(.active):hover {
+    background: rgb(255 255 255 / 0.55);
+    color: var(--tinta);
+  }
+}
+
+@media (min-width: 960px) {
+  .panel-nav {
+    background: var(--vidrio);
+    box-shadow: var(--sombra-flota);
+  }
+}

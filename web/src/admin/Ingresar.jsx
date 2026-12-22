@@ -13,6 +13,7 @@ import { USUARIO_ADMIN, correoDe } from '../../../compartido/tienda.js'
 import '../panel/panel.css'
 import '../panel/propio.css'
 import './admin.css'
+import '../panel/tema.css'
 
 const prepararSiEsMaestra = async (usuario, clave) => {
   if (USA_MEMORIA || usuario.trim().toLowerCase() !== USUARIO_ADMIN) return false

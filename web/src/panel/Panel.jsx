@@ -41,6 +41,7 @@ import { mensajeError } from './ui'
 import Ventas from './Ventas'
 import './panel.css'
 import './propio.css'
+import './tema.css'
 
 const SECCIONES = [
   { id: 'ventas', nombre: 'Ventas', icono: ReceiptIcon, pantalla: Ventas },
