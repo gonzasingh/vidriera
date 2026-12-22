@@ -28,7 +28,7 @@ const CASOS = [
     etapa: 'Interesado',
     charla: [
       { de: 'cliente', foto: producto('3').img, texto: '¿Tienen algo parecido?' },
-      { de: 'agente', texto: 'Tenemos una muy similar, de corderoy marrón. Quedan 3.' },
+      { de: 'agente', texto: 'Tenemos una muy parecida, la running con vivos reflectivos. Quedan 3.' },
       ficha('3'),
     ],
   },

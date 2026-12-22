@@ -1,18 +1,14 @@
 import { nuevaTienda, categoriasDe } from '../../../compartido/tienda.js'
 import { calcularPrecios } from '../../../compartido/precios.js'
 import { ID_EJEMPLO } from '../modo'
-import bolsa from './fotos/bolsa.webp'
-import buzoCanguro from './fotos/buzo-canguro.webp'
-import buzoVerde from './fotos/buzo-verde.webp'
-import camisa from './fotos/camisa.webp'
-import camperaCorderoy from './fotos/campera-corderoy.webp'
-import camperaJean from './fotos/campera-jean.webp'
+import buzoDelMonte from './fotos/buzo-del-monte.webp'
+import buzoDeportivo from './fotos/buzo-deportivo.webp'
 import camperaOversize from './fotos/campera-oversize.webp'
+import camperaRompevientos from './fotos/campera-rompevientos.webp'
+import camperaRunning from './fotos/campera-running.webp'
 import gorra from './fotos/gorra.webp'
-import jogger from './fotos/jogger.webp'
-import medias from './fotos/medias.webp'
-import remeraBasica from './fotos/remera-basica.webp'
-import remeraCerros from './fotos/remera-cerros.webp'
+import pantalonDeportivo from './fotos/pantalon-deportivo.webp'
+import remeraTecnica from './fotos/remera-tecnica.webp'
 
 const DIA = 86400000
 const HORA = 3600000
@@ -44,113 +40,99 @@ const prod = (id, name, category, price, stock, img, resto = {}) => ({
 })
 
 const PRODUCTOS = [
-  prod('1', 'Campera oversize', 'abrigos', 89000, 12, camperaOversize, {
-    tags: ['beige', 'camel', 'gabardina', 'corderito', 'oversize'],
-    description: 'Gabardina gruesa con cuello de corderito. Calce amplio para usar arriba de un buzo.',
-    features: ['Dos bolsillos con solapa', 'Cierre metálico', 'Interior de matelassé'],
+  prod('2', 'Campera rompevientos', 'camperas', 68000, 7, camperaRompevientos, {
+    order: 1,
+    tags: ['azul', 'nylon', 'capucha', 'running', 'deportiva', 'impermeable'],
+    description:
+      'Nylon liviano en dos tonos de azul. Corta el viento y la llovizna, y se guarda en su propio bolsillo.',
+    features: ['Capucha con cordón', 'Bolsillos con cierre', 'Puños elastizados'],
   }),
-  prod('2', 'Campera de jean', 'abrigos', 76000, 7, camperaJean, {
-    tags: ['azul', 'celeste', 'denim'],
-    description: 'Denim rígido de 12 onzas que se ablanda con el uso.',
-    features: ['Botones de cobre', 'Costuras reforzadas'],
+  prod('4', 'Buzo deportivo', 'buzos', 54000, 18, buzoDeportivo, {
+    order: 2,
+    tags: ['azul', 'gris', 'capucha', 'hoodie', 'frisa', 'canguro'],
+    description: 'Frisa peinada por dentro, capucha doble y bolsillo canguro. Puño con pasadedo.',
+    options: [colores('Azul', 'Gris'), talles('S', 'M', 'L', 'XL')],
   }),
-  prod('3', 'Campera de corderoy', 'abrigos', 82000, 3, camperaCorderoy, {
-    tags: ['marrón', 'chocolate', 'corderito', 'bordó'],
-    description: 'Corderoy de canalé ancho y cuello de corderito desmontable.',
+  prod('6', 'Remera técnica', 'remeras', 28000, 48, remeraTecnica, {
+    order: 3,
+    priceX10: 21000,
+    tags: ['azul', 'gris', 'negra', 'dry fit', 'running', 'deportiva', 'lisa'],
+    description: 'Tela de secado rápido que no se pega al cuerpo. Costuras planas para que no rocen.',
+    options: [colores('Azul', 'Gris', 'Negro'), talles('S', 'M', 'L', 'XL')],
   }),
-  prod('4', 'Buzo canguro', 'buzos', 54000, 18, buzoCanguro, {
-    tags: ['gris', 'capucha', 'hoodie', 'frisa'],
-    description: 'Frisa peinada por dentro, capucha doble y bolsillo canguro.',
-    options: [colores('Gris', 'Negro'), talles('S', 'M', 'L', 'XL')],
+  prod('8', 'Pantalón deportivo', 'pantalones', 46000, 15, pantalonDeportivo, {
+    order: 4,
+    tags: ['negro', 'jogger', 'jogging', 'frisa', 'cierre'],
+    description: 'Cintura ancha con cordón, bolsillos con cierre y puño en el tobillo.',
   }),
-  prod('5', 'Buzo del monte', 'buzos', 58000, 4, buzoVerde, {
+  prod('1', 'Campera oversize', 'camperas', 89000, 12, camperaOversize, {
+    order: 5,
+    tags: ['camel', 'beige', 'gamuza', 'corderito', 'oversize'],
+    description: 'Gamuza sintética con cuello de corderito. Calce amplio para usar arriba de un buzo.',
+    features: ['Dos bolsillos con solapa', 'Cierre metálico', 'Interior de corderito'],
+  }),
+  prod('3', 'Campera running', 'camperas', 72000, 3, camperaRunning, {
+    order: 6,
+    tags: ['azul', 'negra', 'reflectiva', 'rompevientos', 'running', 'deportiva'],
+    description: 'Rompevientos con vivos reflectivos para salir a correr de noche.',
+    features: ['Vivos reflectivos', 'Capucha ajustable', 'Bolsillo en el pecho'],
+  }),
+  prod('5', 'Buzo del monte', 'buzos', 58000, 4, buzoDelMonte, {
+    order: 7,
+    promo: 49000,
     tags: ['verde', 'capucha', 'hoodie'],
     description: 'El canguro de siempre en verde, con cordones al tono.',
   }),
-  prod('6', 'Remera básica', 'remeras', 18000, 48, remeraBasica, {
-    priceX10: 13500,
-    tags: ['blanca', 'lisa', 'algodón', 'oversize', 'polo'],
-    description: 'Algodón peinado 24/1. No se deforma ni se transparenta.',
-    options: [colores('Crudo', 'Blanco', 'Negro'), talles('S', 'M', 'L', 'XL')],
-  }),
-  prod('7', 'Remera Tres Cerros', 'remeras', 24000, 22, remeraCerros, {
-    priceX10: 18500,
-    tags: ['azul', 'estampada', 'montaña'],
-    description: 'Serigrafía a tres colores sobre algodón azul noche.',
-  }),
-  prod('8', 'Jogger de frisa', 'pantalones', 46000, 15, jogger, {
-    promo: 39000,
-    tags: ['negro', 'gris', 'jogging', 'frisa'],
-    description: 'Cintura ancha con cordón y puño en el tobillo.',
-  }),
-  prod('9', 'Camisa de corderoy', 'remeras', 49000, 9, camisa, {
-    tags: ['teja', 'naranja', 'ladrillo'],
-    description: 'Corderoy fino para usar cerrada o de campera liviana.',
-  }),
-  prod('10', 'Piluso de gabardina', 'accesorios', 16000, 26, gorra, {
-    tags: ['verde', 'gorro', 'sombrero'],
+  prod('10', 'Gorra de gabardina', 'accesorios', 16000, 0, gorra, {
+    order: 8,
+    tags: ['verde', 'gorro', 'visera', 'cap'],
     options: [],
-    description: 'Ala corta pespunteada. Talle único.',
-  }),
-  prod('11', 'Bolsa de lona', 'accesorios', 12000, 0, bolsa, {
-    tags: ['cruda', 'tote bag', 'cartera'],
-    options: [],
-    description: 'Lona gruesa con manijas largas para el hombro.',
-  }),
-  prod('12', 'Medias a rayas', 'accesorios', 6500, 60, medias, {
-    priceX10: 4800,
-    tags: ['crudo', 'algodón', 'soquetes'],
-    options: [],
-    description: 'Algodón con puño que no aprieta. Talle 36 al 43.',
+    description: 'Gabardina lavada con parche bordado. Regulable atrás, talle único.',
   }),
 ]
 
 const COSTOS = {
   1: 47000,
-  2: 41000,
-  3: 45000,
+  2: 36000,
+  3: 39000,
   4: 27000,
   5: 29500,
-  6: 8200,
-  7: 11000,
+  6: 12500,
   8: 22500,
-  9: 25000,
   10: 6800,
-  11: 5200,
-  12: 2300,
 }
 
 const BANNERS = [
   {
-    id: 'invierno',
-    title: 'Abrigos que aguantan el viento',
-    text: 'Gabardina, jean y corderoy con cuello de corderito.',
-    buttonText: 'Ver abrigos',
-    link: '/categoria/abrigos',
-    image: camperaOversize,
-    imageAlt: 'Campera oversize color camel con cuello de corderito',
+    id: 'deportiva',
+    title: 'Ropa deportiva para dar tu máximo',
+    text: 'Remeras técnicas, buzos, pantalones y camperas rompevientos.',
+    buttonText: 'Ver ropa deportiva',
+    link: '/categoria/camperas',
+    image: camperaRunning,
+    imageAlt: 'Campera rompevientos azul noche con capucha',
     imageFit: 'contain',
     theme: 'principal',
   },
   {
     id: 'mayor',
     title: 'Remeras desde 10, a precio por mayor',
-    text: 'Combiná talles y pagá menos por unidad.',
+    text: 'Combiná colores y talles y pagá menos por unidad.',
     buttonText: 'Ver remeras',
     link: '/categoria/remeras',
-    image: remeraCerros,
-    imageAlt: 'Remera azul noche con un cerro y un sol estampados',
+    image: remeraTecnica,
+    imageAlt: 'Remera técnica azul jaspeada',
     imageFit: 'contain',
     theme: 'acento',
   },
   {
-    id: 'monte',
-    title: 'Llegó el buzo del monte',
-    text: 'Quedan pocos. Frisa peinada y capucha doble.',
-    buttonText: 'Verlo',
-    link: '/producto/5',
-    image: buzoVerde,
-    imageAlt: 'Buzo verde con capucha',
+    id: 'invierno',
+    title: 'Abrigos que aguantan el viento',
+    text: 'Gamuza con cuello de corderito, en calce amplio.',
+    buttonText: 'Ver camperas',
+    link: '/producto/1',
+    image: camperaOversize,
+    imageAlt: 'Campera oversize color camel con cuello de corderito',
     imageFit: 'contain',
     theme: 'secundario',
   },
@@ -204,7 +186,7 @@ const venta = (
 }
 
 const VENTAS = (ahora) => ({
-  K7QF2M: venta(ahora, 0, 1, 'Rocío Albornoz', [linea('1', 1, 'M'), linea('12', 2)], {
+  K7QF2M: venta(ahora, 0, 1, 'Rocío Albornoz', [linea('8', 1, 'M'), linea('6', 2, 'Azul', 'M')], {
     status: 'generada',
     phone: '383 455-2190',
     address: 'San Martín 742',
@@ -223,7 +205,7 @@ const VENTAS = (ahora) => ({
     address: 'Junín 310',
     city: 'Catamarca',
   }),
-  V2LMC6: venta(ahora, 2, 5, 'Feria del Paseo', [linea('7', 3, 'M'), linea('10', 2)], {
+  V2LMC6: venta(ahora, 2, 5, 'Feria del Paseo', [linea('6', 3, 'Gris', 'M'), linea('10', 2)], {
     source: 'local',
     medio: 'efectivo',
   }),
@@ -233,13 +215,13 @@ const VENTAS = (ahora) => ({
     address: 'Tucumán 98',
     city: 'Catamarca',
   }),
-  B8YKD3: venta(ahora, 8, 2, 'Carla Nieva', [linea('9', 1, 'S'), linea('6', 2, 'Crudo', 'S')], {
+  B8YKD3: venta(ahora, 8, 2, 'Carla Nieva', [linea('5', 1, 'S'), linea('6', 2, 'Gris', 'S')], {
     source: 'whatsapp',
     phone: '385 430-1175',
     address: 'Belgrano 55',
     city: 'Santiago del Estero',
   }),
-  F4JTS9: venta(ahora, 10, 6, 'Local', [linea('12', 14)], { source: 'local', medio: 'efectivo' }),
+  F4JTS9: venta(ahora, 10, 6, 'Local', [linea('10', 6)], { source: 'local', medio: 'efectivo' }),
 })
 
 const MOVIMIENTOS = (ahora) => ({
@@ -248,7 +230,7 @@ const MOVIMIENTOS = (ahora) => ({
     amount: 64000,
     method: 'cuenta',
     category: 'reinversion',
-    note: 'Tela de frisa',
+    note: 'Tela de frisa y nylon',
     date: new Date(ahora - 2 * DIA),
     by: 'Algarrobo',
   },
@@ -306,18 +288,18 @@ const CHARLAS = (ahora) => ({
     {
       nombre: 'Tobías Quinteros',
       etapa: 'listo',
-      interes: '12 remeras básicas negras',
-      resumen: 'Compró 12 remeras negras talle L con precio por cantidad. Falta que mande el comprobante.',
-      monto: 171000,
+      interes: '12 remeras técnicas negras',
+      resumen: 'Compró 12 remeras técnicas negras talle L con precio por cantidad. Falta que mande el comprobante.',
+      monto: 266000,
       pedidoId: 'H3TNP8',
     },
     [
       ['cliente', 'Hola, si llevo 12 remeras negras hay descuento?'],
-      ['agente', 'Hola Tobías. Sí: desde 10 unidades iguales te quedan a $13.500 cada una. ¿En qué talle?'],
+      ['agente', 'Hola Tobías. Sí: de a 10 te quedan a $21.000 cada una y las otras 2 a $28.000. ¿En qué talle?'],
       ['cliente', 'Todas L. Pasame como pago'],
       [
         'agente',
-        'Listo, tu pedido es el H3TNP8 por $171.000. Podés transferir al alias que figura en la tienda y me mandás el comprobante por acá.',
+        'Listo, tu pedido es el H3TNP8 por $266.000. Podés transferir al alias que figura en la tienda y me mandás el comprobante por acá.',
       ],
     ],
   ),
@@ -350,25 +332,25 @@ const CHARLAS = (ahora) => ({
     {
       nombre: 'Agustina Leiva',
       etapa: 'seguimiento',
-      interes: 'campera oversize',
-      resumen: 'Vio la oversize y la de corderoy. Dijo que lo va a pensar.',
-      monto: 89000,
+      interes: 'campera rompevientos',
+      resumen: 'Vio la rompevientos y la running. Dijo que lo va a pensar.',
+      monto: 68000,
       proximoSeguimiento: new Date(ahora + 4 * HORA),
     },
     [
-      ['cliente', '¿Tienen algo parecido a esta?', { foto: camperaCorderoy }],
+      ['cliente', '¿Tienen algo parecido a esta?', { foto: camperaRunning }],
       [
         'agente',
-        'Muy parecida es nuestra campera de corderoy, y también tenemos la oversize en camel. Mirá:',
+        'Muy parecida es nuestra campera running, con vivos reflectivos, y también tenemos la rompevientos en dos azules. Mirá:',
         {
           productos: [
-            { id: '3', name: 'Campera de corderoy', price: 82000 },
-            { id: '1', name: 'Campera oversize', price: 89000 },
+            { id: '3', name: 'Campera running', price: 72000 },
+            { id: '2', name: 'Campera rompevientos', price: 68000 },
           ],
         },
       ],
       ['cliente', 'Son hermosas. Lo voy a pensar'],
-      ['agente', 'Dale, sin apuro. De la de corderoy quedan 3, cualquier cosa me escribís.'],
+      ['agente', 'Dale, sin apuro. De la running quedan 3, cualquier cosa me escribís.'],
     ],
   ),
   5493885219930: charla(
@@ -377,7 +359,7 @@ const CHARLAS = (ahora) => ({
     {
       nombre: 'Nahuel Tolaba',
       etapa: 'interesado',
-      interes: 'jogger negro talle XL',
+      interes: 'pantalón deportivo talle XL',
       resumen: 'Pregunta por envíos a Jujuy.',
       monto: 46000,
       proximoSeguimiento: new Date(ahora + 18 * HORA),
@@ -385,7 +367,7 @@ const CHARLAS = (ahora) => ({
     [
       ['cliente', 'Hacen envíos a Jujuy?'],
       ['agente', 'Sí, por Andreani a todo el país. ¿Qué te gustaría llevar?'],
-      ['cliente', 'El jogger en XL'],
+      ['cliente', 'El pantalón deportivo en XL'],
       ['agente', 'Hay en XL, sale $46.000. ¿Te lo mando a domicilio o a sucursal?'],
     ],
   ),
@@ -399,9 +381,9 @@ const CHARLAS = (ahora) => ({
     {
       nombre: 'Carla Nieva',
       etapa: 'vendido',
-      interes: 'camisa de corderoy',
-      resumen: 'Compró camisa S y dos remeras. Recibió todo.',
-      monto: 85000,
+      interes: 'buzo del monte',
+      resumen: 'Compró el buzo del monte en S y dos remeras técnicas. Recibió todo.',
+      monto: 114000,
       pedidoId: 'B8YKD3',
     },
     [
@@ -413,7 +395,7 @@ const CHARLAS = (ahora) => ({
 
 const ALGARROBO = {
   ...nuevaTienda({ id: ID_EJEMPLO, nombre: 'Algarrobo', rubro: 'indumentaria', plan: 'pro' }),
-  descripcion: 'Ropa de abrigo cosida en Catamarca, en tandas chicas.',
+  descripcion: 'Ropa deportiva y de abrigo cosida en Catamarca, en tandas chicas.',
   direccion: 'República 450, San Fernando del Valle de Catamarca',
   horarios: 'Lunes a sábado de 9:30 a 13 y de 18 a 21:30',
   envios: 'Andreani a todo el país, entre 3 y 6 días. En Catamarca capital se puede retirar por el local.',
@@ -436,6 +418,10 @@ const ALGARROBO = {
   },
 }
 
+const CATEGORIAS = categoriasDe('indumentaria').map((c) =>
+  c.id === 'abrigos' ? { id: 'camperas', nombre: 'Camperas' } : c,
+)
+
 const poner = (destino, ruta, lista) =>
   Object.entries(lista).forEach(([id, datos]) => (destino[`${ruta}/${id}`] = datos))
 
@@ -457,7 +443,7 @@ export function datosIniciales(ahora = Date.now()) {
       tiendaId: ID_EJEMPLO,
     },
     [base]: { ...ALGARROBO, creado: new Date(ahora - 60 * DIA) },
-    [`${base}/config/categorias`]: { lista: categoriasDe('indumentaria') },
+    [`${base}/config/categorias`]: { lista: CATEGORIAS },
     [`${base}/config/caja`]: {
       initial: { efectivo: 35000, cuenta: 120000 },
       counted: { efectivo: null, cuenta: null },
@@ -472,7 +458,7 @@ export function datosIniciales(ahora = Date.now()) {
       avisarA: '3834000000',
       preguntas:
         'Cambios: dentro de los 30 días, sin uso y con etiqueta.\nLa tabla de talles está en la foto de cada producto.',
-      instrucciones: 'Si preguntan por una campera, ofrecé también el buzo canguro.',
+      instrucciones: 'Si preguntan por una campera, ofrecé también el buzo deportivo.',
       seguimiento: { activo: true, horas: 24, maximo: 2 },
     },
     [`${base}/privado/gemini`]: { clave: 'demo' },
@@ -534,7 +520,7 @@ export function datosIniciales(ahora = Date.now()) {
 
 export const muestra = {
   tienda: ALGARROBO,
-  categorias: categoriasDe('indumentaria'),
+  categorias: CATEGORIAS,
   productos: PRODUCTOS,
   banners: BANNERS,
 }

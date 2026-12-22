@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CheckIcon, SealCheckIcon, WhatsappLogoIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, CheckIcon } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -12,7 +12,7 @@ import '../tienda'
 import Muestra from '../tienda/Muestra'
 import { mensajePedido } from '../../../compartido/pedidos.js'
 import { DIAS_PRUEBA, PLANES, precioTexto } from '../../../compartido/planes.js'
-import { calcularPrecios, formatearPrecio } from '../../../compartido/precios.js'
+import { calcularPrecios } from '../../../compartido/precios.js'
 import { linkWhatsApp } from '../../../compartido/telefono.js'
 import { ESTILOS, PALETAS, RUBROS } from '../../../compartido/tienda.js'
 import caja from './capturas/caja.webp'
@@ -21,10 +21,10 @@ import stock from './capturas/stock.webp'
 import stockCelular from './capturas/stock-celular.webp'
 import ventas from './capturas/ventas.webp'
 import ventasCelular from './capturas/ventas-celular.webp'
-import buzo from '../demo/fotos/buzo-verde.webp'
-import campera from '../demo/fotos/campera-oversize.webp'
-import gorra from '../demo/fotos/gorra.webp'
+import '@fontsource-variable/noto-sans/wdth.css'
+import '@fontsource-variable/noto-sans/wdth-italic.css'
 import Charlas from './Charlas'
+import Frente from './Frente'
 import './home.css'
 
 const ORDEN = { ejemplo: { nombre: 'Algarrobo', colores: muestra.tienda.colores }, ...PALETAS }
@@ -62,7 +62,7 @@ function Escala({ ancho, className, children }) {
 
 function Probador() {
   const [estilo, setEstilo] = useState('material')
-  const [paleta, setPaleta] = useState('ejemplo')
+  const [paleta, setPaleta] = useState('andina')
   const tienda = { ...muestra.tienda, estilo, colores: ORDEN[paleta].colores }
   const vista = { tienda, categorias: muestra.categorias, productos: muestra.productos, banner: muestra.banners[0] }
   const escena = useRef(null)
@@ -143,10 +143,17 @@ function Probador() {
 }
 
 const COMPRA = (() => {
-  const [campera, medias] = [muestra.productos[0], muestra.productos[11]]
+  const producto = (id) => muestra.productos.find((p) => p.id === id)
   const { lines, subtotal, discount, totalPrice } = calcularPrecios([
-    { ...campera, quantity: 1, selection: [{ label: 'Talle', value: 'M' }] },
-    { ...medias, quantity: 2, selection: [] },
+    { ...producto('8'), quantity: 1, selection: [{ label: 'Talle', value: 'M' }] },
+    {
+      ...producto('6'),
+      quantity: 2,
+      selection: [
+        { label: 'Color', value: 'Azul' },
+        { label: 'Talle', value: 'M' },
+      ],
+    },
   ])
   const comprador = {
     name: 'Rocío Albornoz',
@@ -506,7 +513,7 @@ export default function Home() {
 
   useLayoutEffect(() => {
     document.title = `${MARCA}: tu tienda online con cierre por WhatsApp`
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#1d3fbb')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0c84bb')
   }, [])
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -520,7 +527,7 @@ export default function Home() {
   return (
     <div className="home" ref={raiz}>
       <header className="home__barra">
-        <Marca tam={36} />
+        <Marca tam={40} />
         <nav aria-label="Secciones">
           <button type="button" onClick={() => bajar('panel')}>
             Panel
@@ -540,50 +547,15 @@ export default function Home() {
         </div>
       </header>
       <main>
-        <section className="frente">
-          <div className="frente__texto">
-            <h1>
-              Tu tienda online, con el cierre por <span className="frente__sello">WhatsApp</span>
-            </h1>
-            <p>Elegís el estilo y los colores, cargás tus productos y cada compra te llega armada al chat.</p>
-            <div className="frente__bandeja">
-              <button type="button" className="cta" onClick={() => elegir('')}>
-                Pedir mi tienda
-                <ArrowRightIcon size={18} weight="bold" />
-              </button>
-              <Salto a={`/${ID_EJEMPLO}`} className="cta cta--suave">
-                Ver el ejemplo
-              </Salto>
-            </div>
-          </div>
-          <div className="frente__lado frente__lado--izq" aria-hidden="true">
-            <figure className="frente__foto">
-              <img src={campera} width="560" height="560" alt="" fetchPriority="high" />
-            </figure>
-            <div className="ficha ficha--pedido">
-              <span className="ficha__icono">
-                <WhatsappLogoIcon size={22} weight="fill" />
-              </span>
-              <span>
-                <b>Pedido nuevo</b>
-                {COMPRA.comprador}, {COMPRA.unidades} productos
-              </span>
-              <strong>{formatearPrecio(COMPRA.total)}</strong>
-            </div>
-          </div>
-          <div className="frente__lado frente__lado--der" aria-hidden="true">
-            <figure className="frente__foto">
-              <img src={buzo} width="560" height="560" alt="" fetchPriority="high" />
-            </figure>
-            <figure className="frente__foto frente__foto--chica">
-              <img src={gorra} width="560" height="560" alt="" />
-            </figure>
-            <div className="ficha ficha--stock">
-              <SealCheckIcon size={20} weight="fill" />
-              Stock reservado
-            </div>
-          </div>
-        </section>
+        <Frente
+          compra={COMPRA}
+          onPedir={() => elegir('')}
+          ejemplo={
+            <Salto a={`/${ID_EJEMPLO}`} className="cta cta--clara">
+              Ver el ejemplo
+            </Salto>
+          }
+        />
         <Vitrina />
         <PanelHome />
         <Charlas />
