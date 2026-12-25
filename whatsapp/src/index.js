@@ -13,12 +13,14 @@ import { initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
 import pino from 'pino'
 import QRCode from 'qrcode'
+import * as webpush from 'web-push'
 import { crearAgente } from '../../compartido/agente.js'
 import { crearCofre } from '../../compartido/cofre.js'
 import { crearGemini } from '../../compartido/gemini.js'
 import { crearClaveDe } from '../../compartido/operaciones.js'
 import { crearPedidos } from '../../compartido/pedidos.js'
 import { permite } from '../../compartido/planes.js'
+import { crearPush } from '../../compartido/push.js'
 import { adjuntoDe, crearAgrupador, crearTurnos, fotoParaEnviar, textoDe } from './mensajes.js'
 
 const SESIONES = process.env.CARPETA_SESIONES ?? './sesiones'
@@ -36,11 +38,19 @@ const enTurno = crearTurnos()
 
 const fallar = (codigo, mensaje) => Object.assign(new Error(mensaje), { codigo })
 const cofre = crearCofre(process.env.CLAVE_CIFRADO)
+const { notificar } = crearPush({
+  db,
+  FieldValue,
+  fallar,
+  webpush,
+  contacto: process.env.APP_URL || 'https://tuvidriera.vercel.app',
+})
 const agente = crearAgente({
   db,
   FieldValue,
   Timestamp,
-  pedidos: crearPedidos({ db, FieldValue, fallar }),
+  pedidos: crearPedidos({ db, FieldValue, fallar, notificar }),
+  notificar,
   modelo: crearGemini(),
   claveDe: crearClaveDe({ db, cofre }),
   direccion: (process.env.APP_URL ?? '').replace(/\/$/, ''),

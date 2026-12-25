@@ -3,10 +3,13 @@ import express from 'express'
 import { cert, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
+import * as webpush from 'web-push'
 import { crearCofre } from '../compartido/cofre.js'
 import { crearGemini } from '../compartido/gemini.js'
 import { crearOperaciones } from '../compartido/operaciones.js'
+import { crearPush } from '../compartido/push.js'
 import { compararProyectos, diagnosticar, leerCuentaDeServicio, resumirWhatsApp } from './diagnostico.js'
+import { crearInstalable } from './instalable.js'
 import { crearMeta, firmaValida } from './meta.js'
 import { atender, fallar } from './protocolo.js'
 import { crearTransportistas } from './transportistas.js'
@@ -38,7 +41,15 @@ const cofre = process.env.CLAVE_CIFRADO ? crearCofre(process.env.CLAVE_CIFRADO) 
 const meta = process.env.META_APP_SECRET
   ? crearMeta({ db, FieldValue, cofre, appSecret: process.env.META_APP_SECRET })
   : null
-const { operaciones, agente } = crearOperaciones({
+const push = crearPush({
+  db,
+  FieldValue,
+  fallar,
+  webpush,
+  contacto: direccion.startsWith('https://') ? direccion : 'https://tuvidriera.vercel.app',
+})
+const instalable = crearInstalable({ db })
+const { operaciones: propias, agente } = crearOperaciones({
   db,
   auth: getAuth(),
   FieldValue,
@@ -55,7 +66,9 @@ const { operaciones, agente } = crearOperaciones({
     return createHmac('sha256', process.env.CLAVE_CIFRADO).update(`envio|${texto}`).digest('base64url')
   },
   anotarEnvio: (tiendaId, transportista, e) => console.error('envio', tiendaId, transportista, e?.message),
+  notificar: push.notificar,
 })
+const operaciones = { ...propias, ...push.operaciones }
 
 const app = express()
 app.disable('x-powered-by')
@@ -150,6 +163,17 @@ app.get('/api/seguimientos', async (req, res) => {
     }
   }
   res.json({ hechos })
+})
+
+app.get('/api/app/:tiendaId/:archivo', async (req, res) => {
+  try {
+    const r = await instalable(req.params.tiendaId, req.params.archivo, req.query.v)
+    if (!r) return res.status(404).set('Cache-Control', 'public, max-age=300').end()
+    res.status(200).set('Cache-Control', r.cache).type(r.tipo).send(r.cuerpo)
+  } catch (e) {
+    console.error('app', e)
+    res.status(500).set('Cache-Control', 'no-store').end()
+  }
 })
 
 app.post('/api/:nombre', express.json({ limit: '1mb' }), async (req, res) => {

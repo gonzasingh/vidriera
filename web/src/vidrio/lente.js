@@ -43,7 +43,7 @@ const nodo = (nombre, atributos) => {
   return n
 }
 
-export function useLente(ref) {
+export function useLente(ref, { desenfoque = 9, cuando = 'all' } = {}) {
   useLayoutEffect(() => {
     const el = ref.current
     if (!REFRACTA || !el) return undefined
@@ -57,15 +57,17 @@ export function useLente(ref) {
       y: 0,
     })
     const imagen = nodo('feImage', { x: 0, y: 0, preserveAspectRatio: 'none', result: 'mapa' })
-    const suave = nodo('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 9, result: 'suave' })
+    const suave = nodo('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: desenfoque, result: 'suave' })
     const corre = nodo('feDisplacementMap', { in: 'suave', in2: 'mapa', xChannelSelector: 'R', yChannelSelector: 'G' })
     filtro.append(imagen, suave, corre)
     svg.append(filtro)
     document.body.append(svg)
+    const medio = matchMedia(cuando)
     const medir = () => {
+      if (!medio.matches) return el.style.removeProperty('backdrop-filter')
       const ancho = el.offsetWidth
       const alto = el.offsetHeight
-      if (!ancho || !alto) return
+      if (!ancho || !alto) return undefined
       const canto = Math.min(CANTO, alto * 0.25)
       const radio = Math.min(alto / 2, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0)
       imagen.setAttribute('href', mapa(ancho, alto, radio, canto))
@@ -74,14 +76,16 @@ export function useLente(ref) {
         n.setAttribute('width', ancho)
         n.setAttribute('height', alto)
       }
-      el.style.backdropFilter = `url(#${id}) saturate(1.15)`
+      return el.style.setProperty('backdrop-filter', `url(#${id}) saturate(1.15)`)
     }
     const observador = new ResizeObserver(medir)
     observador.observe(el)
+    medio.addEventListener('change', medir)
     return () => {
       observador.disconnect()
+      medio.removeEventListener('change', medir)
       svg.remove()
-      el.style.backdropFilter = ''
+      el.style.removeProperty('backdrop-filter')
     }
-  }, [ref])
+  }, [ref, desenfoque, cuando])
 }

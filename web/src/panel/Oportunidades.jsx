@@ -1,5 +1,6 @@
 import { HandPalmIcon, PaperPlaneRightIcon, RobotIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTienda } from '../contexto/Tienda'
 import { actualizarConversacion, escucharMensajes, responderConversacion } from '../servicios/tienda'
 import { aFecha, formatearFechaCorta, formatearHora } from '../utiles/fechas'
@@ -171,7 +172,8 @@ function Charla({ conversacion: c }) {
 
 export default function Oportunidades() {
   const { conversaciones } = useDatos()
-  const [abierta, setAbierta] = useState(null)
+  const [parametros, setParametros] = useSearchParams()
+  const abierta = parametros.get('chat')
   const [sobre, setSobre] = useState('')
   const { error, ejecutar } = useAccion()
   const actual = conversaciones.find((c) => c.id === abierta)
@@ -219,7 +221,7 @@ export default function Oportunidades() {
               </h2>
               <ul>
                 {lista.map((c) => (
-                  <Tarjeta key={c.id} conversacion={c} onAbrir={() => setAbierta(c.id)} />
+                  <Tarjeta key={c.id} conversacion={c} onAbrir={() => setParametros({ chat: c.id })} />
                 ))}
               </ul>
             </section>
@@ -227,7 +229,12 @@ export default function Oportunidades() {
         })}
       </div>
       {actual && (
-        <Dialogo titulo={nombreDe(actual)} subtitulo={mostrarNumero(actual.id)} onClose={() => setAbierta(null)} ancho>
+        <Dialogo
+          titulo={nombreDe(actual)}
+          subtitulo={mostrarNumero(actual.id)}
+          onClose={() => setParametros({}, { replace: true })}
+          ancho
+        >
           <Charla key={actual.id} conversacion={actual} />
         </Dialogo>
       )}

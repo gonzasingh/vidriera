@@ -1,25 +1,29 @@
 .tienda[data-estilo='vidrio'] {
   --fuente: 'Instrument Sans Variable', system-ui, sans-serif;
-  --radio: 26px;
-  --radio-banner: 34px;
-  --radio-campo: 18px;
-  --peso-titulo: 600;
-  --vidrio: rgb(255 255 255 / 0.46);
+  --radio: 28px;
+  --radio-banner: 38px;
+  --radio-campo: 999px;
+  --peso-titulo: 620;
+  --vidrio: rgb(255 255 255 / 0.44);
   --vidrio-fuerte: rgb(255 255 255 / 0.74);
-  --brillo: rgb(255 255 255 / 0.9);
-  --filo: 1px solid rgb(255 255 255 / 0.58);
-  --relieve:
-    inset 0 1px 0 var(--brillo), inset 1px 0 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.25),
-    0 10px 30px rgb(20 24 40 / 0.1);
+  --velo: rgb(255 255 255 / 0.5);
+  --brillo: rgb(255 255 255 / 0.95);
+  --filo: 0 solid transparent;
+  --canto: inset 0 1px 0 var(--brillo), inset 0 0 0 1px rgb(255 255 255 / 0.42), inset 0 -10px 18px -14px var(--brillo);
+  --relieve: inset 0 1px 0 var(--brillo), inset 0 0 0 1px rgb(255 255 255 / 0.4), 0 18px 34px -28px rgb(20 24 40 / 0.5);
+  --sombra-vidrio: 0 18px 40px -18px rgb(20 24 40 / 0.42), 0 2px 6px rgb(20 24 40 / 0.07);
   --texto-suave: color-mix(in srgb, var(--texto) 82%, transparent);
+  letter-spacing: -0.01em;
 }
 
 .tienda[data-estilo='vidrio'][data-tono='oscuro'] {
-  --vidrio: rgb(255 255 255 / 0.09);
+  --vidrio: rgb(255 255 255 / 0.1);
   --vidrio-fuerte: rgb(36 40 56 / 0.78);
-  --brillo: rgb(255 255 255 / 0.28);
-  --filo: 1px solid rgb(255 255 255 / 0.16);
-  --relieve: inset 0 1px 0 var(--brillo), inset 0 -1px 0 rgb(255 255 255 / 0.06), 0 14px 36px rgb(0 0 0 / 0.35);
+  --velo: rgb(255 255 255 / 0.12);
+  --brillo: rgb(255 255 255 / 0.3);
+  --canto: inset 0 1px 0 var(--brillo), inset 0 0 0 1px rgb(255 255 255 / 0.13), inset 0 -10px 18px -14px var(--brillo);
+  --relieve: inset 0 1px 0 var(--brillo), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 18px 34px -24px rgb(0 0 0 / 0.7);
+  --sombra-vidrio: 0 18px 40px -16px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.3);
 }
 
 .manchas {
@@ -104,36 +108,44 @@
   right: -60%;
 }
 
+[data-estilo='vidrio'] :is(.titulo, .lamina__titulo, .detalle h1) {
+  letter-spacing: -0.04em;
+}
+
+[data-estilo='vidrio'] :is(.producto__precio, .detalle__precio, .resumen__total, .gracias__total) {
+  letter-spacing: -0.03em;
+}
+
+[data-estilo='vidrio']
+  :is(.producto, .linea-carrito, .resumen, .pie__datos, .lamina, .galeria__grande, .finalizar__envio) {
+  background-color: var(--vidrio);
+  box-shadow: var(--relieve);
+}
+
 [data-estilo='vidrio']
   :is(
-    .producto,
-    .linea-carrito,
-    .resumen,
-    .pie__datos,
-    .lamina,
-    .galeria__grande,
     .redondo,
     .fichas > *,
     .contador,
     .opcion__valores span,
     .boton--segundo,
-    .buscador__campo,
-    .buscador select,
-    .campo-tienda input,
-    .campo-tienda textarea
+    .envio__opcion,
+    .galeria__chicas button
   ) {
-  border: var(--filo);
-  background-color: var(--vidrio);
-  box-shadow: var(--relieve);
+  background-color: var(--velo);
+  box-shadow: var(--canto);
 }
 
-[data-estilo='vidrio'] :is(.producto, .linea-carrito, .resumen, .pie__datos, .lamina, .galeria__grande) {
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
-}
-
-[data-estilo='vidrio'] :is(.buscador__campo, .buscador select, .campo-tienda input, .campo-tienda textarea) {
+[data-estilo='vidrio']
+  :is(.buscador__campo, .buscador select, .campo-tienda input, .campo-tienda textarea, .envio__fila input) {
   background-color: var(--vidrio-fuerte);
+  box-shadow:
+    var(--canto),
+    inset 0 0 0 1px color-mix(in srgb, var(--texto) 9%, transparent);
+}
+
+.tienda[data-estilo='vidrio'] textarea {
+  border-radius: 24px;
 }
 
 [data-estilo='vidrio'] .barra-lugar {
@@ -142,38 +154,190 @@
 }
 
 [data-estilo='vidrio'] .barra {
+  min-height: 62px;
   padding: 7px 8px 7px 20px;
-  border: var(--filo);
+}
+
+[data-estilo='vidrio'] .barra__vidrio {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border-radius: 999px;
   background: var(--vidrio);
-  box-shadow: var(--relieve);
+  box-shadow: var(--canto), var(--sombra-vidrio);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
 }
 
-[data-estilo='vidrio'] .barra::before {
-  content: '';
+[data-estilo='vidrio'] .barra .redondo:not(.redondo--inicial) {
+  width: 46px;
+  height: 46px;
+  background: none;
+  box-shadow: none;
+}
+
+[data-estilo='vidrio'] .barra .barra__acciones {
+  gap: 2px;
+}
+
+[data-estilo='vidrio'] .bolsa__cantidad {
+  top: 1px;
+  right: 1px;
+  animation: asoma 0.46s var(--muelle);
+}
+
+[data-estilo='vidrio'] .redondo:active {
+  transform: scale(0.92);
+}
+
+.barra__lineas {
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.barra__lineas i {
   position: absolute;
-  inset: -1px;
-  z-index: -1;
-  border-radius: inherit;
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-}
-
-[data-estilo='vidrio'] .barra[data-abierta] .barra__categorias {
-  right: 0;
+  top: calc(50% - 1px);
   left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translateY(-4px);
+  transition: transform 0.36s var(--muelle);
 }
 
-[data-estilo='vidrio'] :is(.barra[data-abierta] .barra__categorias, .cuenta__menu) {
+.barra__lineas i + i {
+  transform: translateY(4px);
+}
+
+[aria-expanded='true'] > .barra__lineas i {
+  transform: rotate(45deg);
+}
+
+[aria-expanded='true'] > .barra__lineas i + i {
+  transform: rotate(-45deg);
+}
+
+[data-estilo='vidrio'] .cuenta__menu {
+  padding: 10px;
+  border-radius: 30px;
   background: var(--vidrio-fuerte);
-  box-shadow: var(--relieve);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow:
+    var(--canto),
+    var(--sombra-vidrio),
+    0 30px 60px -24px rgb(20 24 40 / 0.45);
+  -webkit-backdrop-filter: blur(26px) saturate(1.8);
+  backdrop-filter: blur(26px) saturate(1.8);
+  animation: abre-vidrio 0.46s var(--muelle);
+}
+
+[data-estilo='vidrio'] .cuenta__menu :is(a, button) {
+  padding: 13px 14px;
+  border-radius: 20px;
+}
+
+@keyframes abre-vidrio {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.88);
+  }
+}
+
+[data-estilo='vidrio'] .barra__categorias {
+  --gota: color-mix(in srgb, var(--texto) 9%, transparent);
 }
 
 [data-estilo='vidrio'] .barra__categorias > .active {
-  background: color-mix(in srgb, var(--principal) 18%, transparent);
+  background: none;
   color: var(--texto);
+}
+
+[data-estilo='vidrio'] .barra__categorias > a:active,
+[data-estilo='vidrio'] .fichas > a:active {
+  transform: scale(0.97);
+}
+
+@container tienda (max-width: 899px) {
+  [data-estilo='vidrio'] .barra .barra__categorias {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: auto;
+    gap: 2px;
+    width: min(420px, 100%);
+    padding: 12px;
+    border-radius: 34px;
+    background: var(--vidrio-fuerte);
+    box-shadow:
+      var(--canto),
+      var(--sombra-vidrio),
+      0 30px 60px -24px rgb(20 24 40 / 0.45);
+    -webkit-backdrop-filter: blur(26px) saturate(1.8);
+    backdrop-filter: blur(26px) saturate(1.8);
+    opacity: 0;
+    transform: translateY(-10px) scale(0.88);
+    transform-origin: calc(100% - 32px) 0;
+    transition:
+      opacity 0.15s ease,
+      transform 0.2s var(--salida),
+      display 0.2s allow-discrete;
+    animation: none;
+  }
+
+  [data-estilo='vidrio'] .barra[data-abierta] .barra__categorias {
+    display: grid;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.18s ease,
+      transform 0.46s var(--muelle),
+      display 0.46s allow-discrete;
+  }
+
+  @starting-style {
+    [data-estilo='vidrio'] .barra[data-abierta] .barra__categorias {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.88);
+    }
+  }
+
+  [data-estilo='vidrio'] .barra__categorias > a {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 18px;
+    border-radius: 22px;
+    font-size: 1.14rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  [data-estilo='vidrio'] .barra__categorias > .gota {
+    padding: 0;
+    --curva-gota: 22px;
+  }
+}
+
+@container tienda (min-width: 900px) {
+  [data-estilo='vidrio'] .barra {
+    padding: 7px 10px 7px 26px;
+  }
+
+  [data-estilo='vidrio'] .barra__categorias {
+    position: relative;
+  }
+
+  [data-estilo='vidrio'] .barra__categorias > a {
+    position: relative;
+    padding: 11px 16px;
+  }
+
+  [data-estilo='vidrio'] .barra__categorias > .gota {
+    padding: 0;
+  }
 }
 
 [data-estilo='vidrio'] .pagina {
@@ -189,11 +353,22 @@
 }
 
 [data-estilo='vidrio'] .lamina {
-  background-image: linear-gradient(115deg, color-mix(in srgb, var(--tono) 26%, transparent), transparent 62%);
+  background-image:
+    radial-gradient(120% 130% at 100% 100%, color-mix(in srgb, var(--acento) 34%, transparent), transparent 56%),
+    linear-gradient(115deg, color-mix(in srgb, var(--tono) 34%, transparent), transparent 66%);
+  box-shadow:
+    var(--canto),
+    0 24px 36px -32px rgb(20 24 40 / 0.6);
 }
 
 [data-estilo='vidrio'] .lamina--contain .lamina__figura img {
   filter: drop-shadow(0 26px 24px rgb(20 24 40 / 0.28));
+}
+
+[data-estilo='vidrio'] .banner__puntos button::before {
+  transition:
+    width 0.46s var(--muelle),
+    background-color 0.2s ease;
 }
 
 [data-estilo='vidrio']
@@ -204,16 +379,34 @@
     .opcion__valores input:checked + span,
     .redondo--inicial
   ) {
-  border: 1px solid rgb(255 255 255 / 0.34);
   background-color: var(--principal);
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.18), transparent 46%);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), transparent 52%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 8px 20px color-mix(in srgb, var(--principal) 28%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 12px 22px -14px var(--principal);
+}
+
+[data-estilo='vidrio'] :is(.boton, .producto__sumar, .fichas > *, .opcion__valores span) {
+  transition:
+    transform 0.16s var(--salida),
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+[data-estilo='vidrio'] .opcion__valores span {
+  min-width: 50px;
+  min-height: 50px;
+  border-radius: 999px;
 }
 
 [data-estilo='vidrio'] .producto__sumar[data-sumado] {
   background-color: var(--secundario);
+}
+
+[data-estilo='vidrio'] .producto__sumar[data-sumado] svg {
+  animation: asoma 0.46s var(--muelle);
 }
 
 [data-estilo='vidrio'] .fichas {
@@ -223,29 +416,64 @@
 
 [data-estilo='vidrio'] .producto__foto {
   margin: 8px 8px 0;
-  border-radius: calc(var(--radio) - 6px);
+  border-radius: calc(var(--radio) - 7px);
+}
+
+[data-estilo='vidrio'] .envio__opcion:has(input:checked) {
+  background: var(--principal-suave);
+  box-shadow: inset 0 0 0 2px var(--principal);
 }
 
 [data-estilo='vidrio'] .agregado {
-  border: var(--filo);
+  border-radius: 32px;
   background: var(--vidrio-fuerte);
-  box-shadow: var(--relieve);
+  box-shadow: var(--canto), var(--sombra-vidrio);
   color: var(--texto);
+  animation: abre-vidrio 0.46s var(--muelle);
 }
 
-@media (hover: hover) {
+@container tienda (max-width: 639px) {
+  [data-estilo='vidrio'] .detalle__compra {
+    padding: 7px;
+    border-radius: 999px;
+    background: var(--vidrio);
+    box-shadow: var(--canto), var(--sombra-vidrio);
+    -webkit-backdrop-filter: blur(18px) saturate(1.8);
+    backdrop-filter: blur(18px) saturate(1.8);
+  }
+
+  [data-estilo='vidrio'] .detalle__compra .contador {
+    background: none;
+    box-shadow: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
   [data-estilo='vidrio'] .producto {
-    transition: background-color 0.3s ease;
+    transition:
+      background-color 0.3s ease,
+      transform 0.5s var(--salida);
   }
 
   [data-estilo='vidrio'] .producto:hover {
     background-color: var(--vidrio-fuerte);
+    transform: translateY(-3px);
+  }
+
+  [data-estilo='vidrio'] .barra .redondo:not(.redondo--inicial):hover,
+  [data-estilo='vidrio'] .cuenta__menu :is(a, button):hover {
+    background: color-mix(in srgb, var(--texto) 8%, transparent);
+  }
+
+  [data-estilo='vidrio'] .barra__categorias > a:not(.active):hover {
+    background: none;
   }
 }
 
-@media (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .tienda[data-estilo='vidrio'] {
     --vidrio: var(--superficie);
     --vidrio-fuerte: var(--superficie);
+    --velo: var(--superficie-alta);
   }
 }

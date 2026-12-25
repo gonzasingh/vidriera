@@ -9,5 +9,7 @@ export const DESTINOS_EGRESO = {
   retiro: 'Retiro personal',
 }
 
-export const STOCK_BAJO = 5
+export const ICONOS_NOVEDAD = { pedido: 'pedido', chat: 'charla', stock: 'caja', prueba: 'campana' }
+
+export { STOCK_BAJO } from '../../../compartido/novedades.js'
 export { MAX_CATEGORIAS } from '../../../compartido/tienda.js'

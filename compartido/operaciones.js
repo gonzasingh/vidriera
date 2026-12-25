@@ -42,9 +42,10 @@ export function crearOperaciones({
   transportistas = null,
   firmar = async (texto) => texto,
   anotarEnvio = () => {},
+  notificar,
   ahora = Date.now,
 }) {
-  const pedidos = crearPedidos({ db, FieldValue, fallar })
+  const pedidos = crearPedidos({ db, FieldValue, fallar, notificar })
   const agente = crearAgente({
     db,
     FieldValue,
@@ -52,6 +53,7 @@ export function crearOperaciones({
     pedidos,
     modelo,
     direccion,
+    notificar,
     claveDe: crearClaveDe({ db, cofre }),
   })
 

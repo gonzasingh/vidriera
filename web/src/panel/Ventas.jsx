@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexto/Sesion'
 import { MEDIOS_DE_PAGO } from './constantes'
 import { agregarCobro, cancelarVenta, confirmarPedido } from '../servicios/ventas'
@@ -45,6 +46,17 @@ function Ventas() {
   const [nueva, setNueva] = useState(false)
   const [filtro, setFiltro] = useState('todas')
   const [busqueda, setBusqueda] = useState('')
+  const [parametros, setParametros] = useSearchParams()
+  const [senalado, setSenalado] = useState('')
+  const buscado = parametros.get('pedido')
+
+  useEffect(() => {
+    const venta = buscado && ventas.find((v) => v.id === buscado)
+    if (!venta) return
+    if (venta.status === 'generada') setSenalado(buscado)
+    else setEditando(buscado)
+    setParametros({}, { replace: true })
+  }, [buscado, ventas, setParametros])
 
   const pendientes = ventas.filter((v) => v.status === 'generada')
   const registradas = ventas.filter((v) => v.status !== 'generada')
@@ -113,7 +125,12 @@ function Ventas() {
           </p>
           <ul className="lista">
             {pendientes.map((venta) => (
-              <PedidoPendiente key={venta.id} venta={venta} onEditar={() => setEditando(venta.id)} />
+              <PedidoPendiente
+                key={venta.id}
+                venta={venta}
+                senalado={venta.id === senalado}
+                onEditar={() => setEditando(venta.id)}
+              />
             ))}
           </ul>
         </section>
@@ -301,11 +318,19 @@ function EnvioDelPedido({ venta }) {
   )
 }
 
-function PedidoPendiente({ venta, onEditar }) {
+function PedidoPendiente({ venta, senalado, onEditar }) {
   const { user } = useAuth()
   const { ocupado, error, ejecutar } = useAccion()
   const [accion, setAccion] = useState(null)
   const [cobro, setCobro] = useState(COBRO_INICIAL)
+  const fila = useRef(null)
+
+  useEffect(() => {
+    if (!senalado) return
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+    fila.current.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'center' })
+  }, [senalado])
+
   const comprador = venta.buyer ?? {}
 
   const confirmar = (evento) => {
@@ -314,7 +339,7 @@ function PedidoPendiente({ venta, onEditar }) {
   }
 
   return (
-    <li className="pedido">
+    <li className="pedido" ref={fila} data-senalado={senalado || undefined}>
       <div className="pedido__cabecera">
         <div>
           <p className="pedido__cliente">{comprador.name}</p>

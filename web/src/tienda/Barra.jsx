@@ -4,6 +4,8 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useCart } from '../contexto/Carrito'
 import { useAuth } from '../contexto/Sesion'
 import { useTienda } from '../contexto/Tienda'
+import Gota from '../vidrio/Gota'
+import { useLente } from '../vidrio/lente'
 
 export function Marca({ tienda }) {
   return tienda.logo ? (
@@ -86,22 +88,60 @@ function Bolsa() {
   )
 }
 
+function Vidrio() {
+  const vidrio = useRef(null)
+  useLente(vidrio, { desenfoque: 11 })
+  return <span className="barra__vidrio" ref={vidrio} aria-hidden="true" />
+}
+
 export default function Barra() {
   const { tienda, menu, a } = useTienda()
   const [abierta, setAbierta] = useState(false)
+  const [tocada, setTocada] = useState('')
+  const raiz = useRef(null)
   const { pathname } = useLocation()
+  const deVidrio = tienda.estilo === 'vidrio'
 
   useEffect(() => setAbierta(false), [pathname])
+  useEffect(() => {
+    if (!abierta) return undefined
+    const cerrar = (e) => {
+      if (e.type === 'keydown' ? e.key === 'Escape' : !raiz.current?.contains(e.target)) setAbierta(false)
+    }
+    document.addEventListener('pointerdown', cerrar)
+    document.addEventListener('keydown', cerrar)
+    return () => {
+      document.removeEventListener('pointerdown', cerrar)
+      document.removeEventListener('keydown', cerrar)
+    }
+  }, [abierta])
 
   return (
-    <header className="barra-lugar">
+    <header className="barra-lugar" ref={raiz}>
       <div className="barra" data-abierta={abierta || undefined}>
+        {deVidrio && <Vidrio />}
         <Link className="marca" to={a()}>
           <Marca tienda={tienda} />
         </Link>
-        <nav className="barra__categorias" id="menu-categorias" aria-label="Categorías">
+        <nav
+          className="barra__categorias"
+          id="menu-categorias"
+          aria-label="Categorías"
+          onPointerLeave={() => setTocada('')}
+        >
+          {deVidrio && (
+            <Gota
+              hacia={tocada ? `[data-categoria='${tocada}']` : '.active'}
+              clave={`${pathname} ${menu.categorias.length}`}
+            />
+          )}
           {menu.categorias.map((c) => (
-            <NavLink key={c.id} to={a(`/categoria/${c.id}`)}>
+            <NavLink
+              key={c.id}
+              to={a(`/categoria/${c.id}`)}
+              data-categoria={c.id}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && setTocada(c.id)}
+            >
               {c.nombre}
             </NavLink>
           ))}
@@ -118,7 +158,16 @@ export default function Barra() {
               aria-label={abierta ? 'Cerrar menú' : 'Abrir menú'}
               onClick={() => setAbierta(!abierta)}
             >
-              {abierta ? <XIcon size={22} /> : <ListIcon size={22} />}
+              {deVidrio ? (
+                <span className="barra__lineas">
+                  <i />
+                  <i />
+                </span>
+              ) : abierta ? (
+                <XIcon size={22} />
+              ) : (
+                <ListIcon size={22} />
+              )}
             </button>
           )}
         </div>

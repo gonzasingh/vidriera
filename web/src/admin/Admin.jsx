@@ -21,6 +21,7 @@ import {
 } from '../servicios/tienda'
 import { tokensDe } from '../tema'
 import { aFecha, formatearFechaCorta } from '../utiles/fechas'
+import Gota from '../vidrio/Gota'
 import { DIAS_PRUEBA, PLANES, planDe, precioTexto } from '../../../compartido/planes.js'
 import { linkWhatsApp, telefonoLegible } from '../../../compartido/telefono.js'
 import { CLAVE_MINIMA, ESTILOS, ID_VALIDO, IDS_RESERVADOS, RUBROS, idDesde } from '../../../compartido/tienda.js'
@@ -229,6 +230,7 @@ function Plan({ tienda }) {
         Ahora: <EtiquetaPlan tienda={tienda} />
       </p>
       <div className="segmentado" role="radiogroup" aria-label="Plan">
+        <Gota hacia="input:checked + span" clave={plan} />
         {Object.entries(PLANES).map(([id, p]) => (
           <label key={id} className="segmentado__opcion">
             <input type="radio" name="plan" checked={plan === id} onChange={() => setPlan(id)} />

@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Marca from '../marca/Marca'
-import { useLente } from './lente'
+import Gota from '../vidrio/Gota'
+import { useLente } from '../vidrio/lente'
 import './barra.css'
 
 const SECCIONES = [
@@ -81,31 +82,11 @@ function useFondo(vidrio, alPasar) {
 
 function Secciones({ actual, onBajar }) {
   const [tocada, setTocada] = useState('')
-  const nav = useRef(null)
-  const gota = useRef(null)
   const destino = tocada || actual
 
-  useLayoutEffect(() => {
-    const el = gota.current
-    const ubicar = () => {
-      const boton = nav.current.querySelector(`[data-seccion='${destino}']`)
-      if (!boton?.offsetWidth) return el.removeAttribute('data-visible')
-      const izq = boton.offsetLeft
-      const antes = parseFloat(el.style.getPropertyValue('--izq')) || 0
-      el.dataset.sentido = !el.hasAttribute('data-visible') ? 'quieta' : izq >= antes ? 'derecha' : 'izquierda'
-      el.style.setProperty('--izq', `${izq}px`)
-      el.style.setProperty('--der', `${nav.current.offsetWidth - izq - boton.offsetWidth}px`)
-      return el.setAttribute('data-visible', '')
-    }
-    ubicar()
-    const observador = new ResizeObserver(ubicar)
-    observador.observe(nav.current)
-    return () => observador.disconnect()
-  }, [destino])
-
   return (
-    <nav aria-label="Secciones" className="home__secciones" ref={nav} onPointerLeave={() => setTocada('')}>
-      <span className="home__gota" ref={gota} aria-hidden="true" />
+    <nav aria-label="Secciones" className="home__secciones" onPointerLeave={() => setTocada('')}>
+      <Gota hacia={destino && `[data-seccion='${destino}']`} />
       {SECCIONES.map(([seccion, texto]) => (
         <button
           key={seccion}

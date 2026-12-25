@@ -78,3 +78,8 @@ export const cotizarEnvio = llamar('cotizarEnvio')
 export const guardarEnvios = llamar('guardarEnvios')
 export const conectarTransportista = llamar('conectarTransportista')
 export const desconectarTransportista = llamar('desconectarTransportista')
+
+export const claveDeAvisos = llamar('claveDeAvisos')
+export const guardarDispositivo = llamar('guardarDispositivo')
+export const quitarDispositivo = llamar('quitarDispositivo')
+export const probarDispositivo = llamar('probarDispositivo')

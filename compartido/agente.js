@@ -253,7 +253,17 @@ const aContenidos = (mensajes) =>
     return lista
   }, [])
 
-export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveDe, direccion, ahora = Date.now }) {
+export function crearAgente({
+  db,
+  FieldValue,
+  Timestamp,
+  pedidos,
+  modelo,
+  claveDe,
+  direccion,
+  ahora = Date.now,
+  notificar = async () => {},
+}) {
   const cache = new Map()
   const base = (tiendaId) => db.collection('tiendas').doc(tiendaId)
   const charla = (tiendaId, telefono) => base(tiendaId).collection('conversaciones').doc(telefono)
@@ -590,8 +600,18 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
     await ref.set(entrada, { merge: true })
     Object.assign(conversacion, entrada)
 
+    const avisar = (resto = {}) =>
+      prueba || !permite(tienda, 'agente')
+        ? null
+        : notificar(tiendaId, [
+            { tipo: 'chat', telefono, nombre: conversacion.nombre, texto: entrada.ultimoTexto, ...resto },
+          ])
+
     const habilitado = permite(tienda, 'agente') && tienda.activo !== false && (config.activo || prueba)
-    if (!habilitado || conversacion.atiende === 'persona') return { mensajes: [], silencio: true }
+    if (!habilitado || conversacion.atiende === 'persona') {
+      await avisar({ nuevo: !snap.exists })
+      return { mensajes: [], silencio: true }
+    }
 
     const clave = await claveDe(tienda)
     const catalogo = await leerCatalogo(tiendaId)
@@ -609,6 +629,7 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
         { merge: true },
       )
       await avisarAlEquipo(tienda, config, telefono, { ...conversacion, motivo: 'El agente no pudo responder' })
+      await avisar({ motivo: 'El agente no pudo responder' })
       return { mensajes: [], error: e.message }
     }
 
@@ -657,7 +678,10 @@ export function crearAgente({ db, FieldValue, Timestamp, pedidos, modelo, claveD
       },
       { merge: true },
     )
-    if (ficha.atiende === 'persona') await avisarAlEquipo(tienda, config, telefono, ficha)
+    if (ficha.atiende === 'persona') {
+      await avisarAlEquipo(tienda, config, telefono, ficha)
+      await avisar({ nombre: ficha.nombre, motivo: ficha.motivo })
+    } else if (!snap.exists) await avisar({ nombre: ficha.nombre, nuevo: true })
     return { mensajes, ficha }
   }
 

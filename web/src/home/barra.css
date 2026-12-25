@@ -1,45 +1,4 @@
-@property --izq {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --der {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
 .home__barra {
-  --muelle: linear(
-    0,
-    0.036,
-    0.125,
-    0.242,
-    0.371,
-    0.498,
-    0.616,
-    0.72,
-    0.807,
-    0.878,
-    0.933,
-    0.974,
-    1.003,
-    1.021,
-    1.032,
-    1.037,
-    1.038,
-    1.036,
-    1.033,
-    1.028,
-    1.023,
-    1.018,
-    1.014,
-    1.01,
-    1.007,
-    1.004,
-    1
-  );
   position: sticky;
   top: 12px;
   z-index: 40;
@@ -152,40 +111,12 @@
     transform 0.16s var(--salida);
 }
 
-.home__gota {
-  position: absolute;
-  inset: 0;
-  background: rgb(20 23 43 / 0.08);
-  clip-path: inset(0 var(--der) 0 var(--izq) round 999px);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 0.2s ease,
-    background-color 0.3s ease;
+.home__vidrio {
+  --gota: rgb(20 23 43 / 0.08);
 }
 
-.home__vidrio:is([data-tono='celeste'], [data-tono='noche']) .home__gota {
-  background: rgb(255 255 255 / 0.2);
-}
-
-.home__gota[data-visible] {
-  opacity: 1;
-}
-
-.home__gota[data-visible][data-sentido='derecha'] {
-  transition:
-    --der 0.26s var(--salida),
-    --izq 0.52s var(--muelle),
-    opacity 0.2s ease,
-    background-color 0.3s ease;
-}
-
-.home__gota[data-visible][data-sentido='izquierda'] {
-  transition:
-    --izq 0.26s var(--salida),
-    --der 0.52s var(--muelle),
-    opacity 0.2s ease,
-    background-color 0.3s ease;
+.home__vidrio:is([data-tono='celeste'], [data-tono='noche']) {
+  --gota: rgb(255 255 255 / 0.2);
 }
 
 .home__barra-acciones {
