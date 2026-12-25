@@ -280,8 +280,7 @@
   animation: subir 0.9s var(--resorte) 0.55s both;
 }
 
-.frente .cta,
-.home__barra .cta {
+.frente .cta {
   font-family: var(--titular);
   font-weight: 560;
   background: linear-gradient(180deg, #33324b, #14172b);

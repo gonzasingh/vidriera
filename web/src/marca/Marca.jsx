@@ -30,7 +30,7 @@ export default function Marca({ tam = 36 }) {
         role="img"
         aria-label={MARCA}
       >
-        <path d={ICONO} />
+        <path className="marca-propia__icono" d={ICONO} />
         <path d={PALABRA} transform={`translate(208.32 148.64) scale(${ESCALA}) translate(-208.32 -148.64)`} />
       </svg>
     </span>
