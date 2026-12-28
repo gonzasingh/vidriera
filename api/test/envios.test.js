@@ -88,6 +88,97 @@ test('Andreani: inicia sesión y cotiza a domicilio y a sucursal con el token', 
   await assert.rejects(rechazado.comprobar(cred), /no aceptó el usuario/)
 })
 
+const CREDENCIAL = Buffer.from('Pyme|08h5R0YKMu1ImFf8').toString('base64')
+
+test('Andreani con cuenta gratuita: entra con el Credential ID y cotiza a domicilio y a sucursal', async () => {
+  const { pedir, llamadas } = pedidor([
+    [/\/Login$/, () => respuesta({ response: { accessToken: 'ses-1', clientType: 'pyme' } })],
+    [
+      /\/Pyme\/rates$/,
+      () =>
+        respuesta({
+          response: {
+            rates: [
+              { code: 'llega hoy', total: 2100 },
+              { code: 'estándar', name: 'Envío a domicilio', total: 8450.35 },
+              { code: 'sucursal', name: 'Retiro en sucursal', total: '6120' },
+            ],
+          },
+        }),
+    ],
+  ])
+  const { andreani } = crearTransportistas({ pedir })
+  const cred = { credencial: CREDENCIAL }
+  assert.deepEqual(await andreani.comprobar(cred, { cpOrigen: '4000' }), { sucursal: true })
+  const paquete = armarPaquete({ gramos: 400, largo: 20, ancho: 15, alto: 10 }, 20, 30000)
+  assert.deepEqual(await andreani.cotizar(cred, { cpOrigen: '4000', cpDestino: '9410', paquete }), [
+    { servicio: 'domicilio', precio: 8451, plazo: null },
+    { servicio: 'sucursal', precio: 6120, plazo: null },
+  ])
+  assert.equal(llamadas.filter((l) => l.url.endsWith('/Login')).length, 1)
+  assert.equal(llamadas[0].headers.Authorization, CREDENCIAL)
+  assert.equal(llamadas.at(-1).headers['X-Auth-Token'], 'ses-1')
+  assert.deepEqual(JSON.parse(llamadas[1].body).products[0].dimensions, {
+    width: 15,
+    height: 10,
+    depth: 20,
+    grams: 500,
+  })
+  assert.deepEqual(JSON.parse(llamadas.at(-1).body), {
+    postal_code_origin: '4000',
+    postal_code_destination: '9410',
+    products: [{ quantity: 1, price: 30000, dimensions: { width: 40, height: 40, depth: 40, grams: 8000 } }],
+    force_bigger: false,
+  })
+})
+
+test('Andreani con Credential ID corporativo: manda los contratos de la cuenta', async () => {
+  const { pedir, llamadas } = pedidor([
+    [
+      /\/Login$/,
+      () =>
+        respuesta({
+          response: {
+            accessToken: 'ses-2',
+            clientType: 'corporativo',
+            cl: 'CL0001',
+            contratos: [
+              { numeroDeContrato: '400', modoDeEntregaNombre: 'A domicilio', tipoDeEnvioNombre: 'Paquetes' },
+              { numeroDeContrato: '401', modoDeEntregaNombre: 'A sucursal', tipoDeEnvioNombre: 'Paquetes' },
+              { numeroDeContrato: '402', modoDeEntregaNombre: 'A domicilio', tipoDeEnvioNombre: 'Bigger' },
+            ],
+          },
+        }),
+    ],
+    [/\/Corporative\/rates$/, () => respuesta({ response: { rates: [{ code: 'estándar', total: 5000 }] } })],
+  ])
+  const { andreani } = crearTransportistas({ pedir })
+  const cred = { credencial: Buffer.from('Corpo|abc').toString('base64') }
+  assert.deepEqual(await andreani.comprobar(cred, { cpOrigen: '4000' }), { sucursal: false })
+  const cuerpo = JSON.parse(llamadas.at(-1).body)
+  assert.equal(cuerpo.cl, 'CL0001')
+  assert.deepEqual(cuerpo.Contracts, [
+    { contract: '400', delivery_mode: 'estándar' },
+    { contract: '401', delivery_mode: 'sucursal' },
+    { contract: '402', delivery_mode: 'bigger' },
+  ])
+})
+
+test('Andreani con cuenta gratuita: explica por qué no conecta', async () => {
+  const con = (rutas) => crearTransportistas({ pedir: pedidor(rutas).pedir }).andreani
+  const origen = { cpOrigen: '4000' }
+  await assert.rejects(con([]).comprobar({ credencial: 'mi-clave' }, origen), /no es un Credential ID/)
+  await assert.rejects(
+    con([[/Login$/, () => respuesta('', { status: 401 })]]).comprobar({ credencial: CREDENCIAL }, origen),
+    /no aceptó el Credential ID/,
+  )
+  const sinPrecios = con([
+    [/Login$/, () => respuesta({ response: { accessToken: 'x', clientType: 'pyme' } })],
+    [/rates$/, () => respuesta({ response: { rates: [] } })],
+  ])
+  await assert.rejects(sinPrecios.comprobar({ credencial: CREDENCIAL }, origen), /no devolvió precios/)
+})
+
 test('Correo Argentino: valida la cuenta y elige la tarifa más barata de cada tipo', async () => {
   const { pedir, llamadas } = pedidor([
     [/\/token$/, () => respuesta({ token: 'jwt-1', expires: '2030-01-01' })],
@@ -198,23 +289,30 @@ test('el dueño configura envíos y conecta un transportista sin que se vean sus
   await configurar(operaciones)
   const datos = { usuario: 'u', clave: 'mala', cliente: '1', contratoDomicilio: '300' }
   await assert.rejects(
-    operaciones.conectarTransportista({ tiendaId: 'norte', transportista: 'andreani', datos }, DUENIO),
+    operaciones.conectarTransportista(
+      { tiendaId: 'norte', transportista: 'andreani', forma: 'contrato', datos },
+      DUENIO,
+    ),
     (e) => e.codigo === 'failed-precondition' && /no aceptó/.test(e.message),
   )
   await assert.rejects(
     operaciones.conectarTransportista(
-      { tiendaId: 'norte', transportista: 'andreani', datos: { usuario: 'u' } },
+      { tiendaId: 'norte', transportista: 'andreani', forma: 'contrato', datos: { usuario: 'u' } },
       DUENIO,
     ),
     (e) => /Falta completar: Contraseña/.test(e.message),
   )
   await operaciones.conectarTransportista(
-    { tiendaId: 'norte', transportista: 'andreani', datos: { ...datos, clave: 'buena' } },
+    { tiendaId: 'norte', transportista: 'andreani', forma: 'contrato', datos: { ...datos, clave: 'buena' } },
     DUENIO,
   )
   const tienda = await leer('tiendas/norte')
   assert.deepEqual(tienda.envio.transportistas.andreani, { conectado: true, activo: true, sucursal: false })
   assert.ok(!JSON.stringify(tienda).includes('buena'))
+  await assert.rejects(
+    operaciones.conectarTransportista({ tiendaId: 'norte', transportista: 'andreani', datos: {} }, DUENIO),
+    (e) => /Falta completar: Credential ID/.test(e.message),
+  )
   const secreto = (await leer('tiendas/norte/privado/envios')).andreani
   assert.equal(JSON.parse(cofre.abrir(secreto)).clave, 'buena')
 })
@@ -229,6 +327,7 @@ test('cotiza con precios firmados y el pedido suma el envío elegido', async () 
     {
       tiendaId: 'norte',
       transportista: 'andreani',
+      forma: 'contrato',
       datos: { usuario: 'u', clave: 'buena', cliente: '1', contratoDomicilio: '300' },
     },
     DUENIO,

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTienda } from '../contexto/Tienda'
 import { conectarTransportista, desconectarTransportista, guardarEnvios } from '../servicios/tienda'
-import { PAQUETE_BASE, TRANSPORTISTAS } from '../../../compartido/envios.js'
+import { PAQUETE_BASE, TRANSPORTISTAS, formaDeConectar } from '../../../compartido/envios.js'
+import Gota from '../vidrio/Gota'
 import { Campo, Etiqueta, useAccion } from './ui'
 
 const aFormulario = (envio = {}) => ({
@@ -43,6 +44,8 @@ function Transportista({ id }) {
   const estado = tienda.envio?.transportistas?.[id] ?? {}
   const [abierto, setAbierto] = useState(false)
   const [datos, setDatos] = useState({})
+  const [formaId, setFormaId] = useState(definicion.formas?.[0].id)
+  const forma = formaDeConectar(id, formaId)
   const { ocupado, error, ejecutar, setError } = useAccion()
   const [ofrece, cambiarOfrece] = useOptimista(Boolean(estado.activo))
   const sinOrigen = !tienda.envio?.cp
@@ -51,9 +54,11 @@ function Transportista({ id }) {
 
   const conectar = async (e) => {
     e.preventDefault()
-    const falta = definicion.campos.find((c) => !c.opcional && !String(datos[c.clave] ?? '').trim())
+    const falta = forma.campos.find((c) => !c.opcional && !String(datos[c.clave] ?? '').trim())
     if (falta) return setError(`Falta completar: ${falta.etiqueta}`)
-    const ok = await ejecutar(() => conectarTransportista({ tiendaId: tienda.id, transportista: id, datos }))
+    const ok = await ejecutar(() =>
+      conectarTransportista({ tiendaId: tienda.id, transportista: id, forma: formaId, datos }),
+    )
     if (ok) {
       setDatos({})
       setAbierto(false)
@@ -88,18 +93,46 @@ function Transportista({ id }) {
       )}
       {abierto ? (
         <form className="transportista__datos" onSubmit={conectar}>
-          <p className="grupo__nota">{definicion.ayuda} Se guardan cifrados y no se vuelven a mostrar.</p>
+          {definicion.formas && (
+            <div className="segmentado" role="radiogroup" aria-label={`Cómo conectás ${definicion.nombre}`}>
+              <Gota hacia="input:checked + span" clave={formaId} />
+              {definicion.formas.map((f) => (
+                <label key={f.id} className="segmentado__opcion">
+                  <input
+                    type="radio"
+                    name={`forma-${id}`}
+                    checked={formaId === f.id}
+                    onChange={() => {
+                      setFormaId(f.id)
+                      setError('')
+                    }}
+                  />
+                  <span>{f.nombre}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <p className="grupo__nota">
+            {forma.ayuda} {forma.campos.length > 1 ? 'Se guardan cifrados' : 'Se guarda cifrado'} y no se{' '}
+            {forma.campos.length > 1 ? 'vuelven' : 'vuelve'} a mostrar.{' '}
+            {forma.enlace && (
+              <a href={forma.enlace.url} target="_blank" rel="noopener noreferrer">
+                {forma.enlace.texto}
+              </a>
+            )}
+          </p>
           <div className="campos">
-            {definicion.campos.map((campo) => (
+            {forma.campos.map((campo) => (
               <Campo
                 key={campo.clave}
                 etiqueta={campo.opcional ? `${campo.etiqueta} (opcional)` : campo.etiqueta}
+                className={campo.ancho ? 'campo--ancho' : undefined}
                 ayuda={campo.soloAlConectar ? 'Solo para validar la cuenta. No se guarda.' : undefined}
               >
                 <input
                   type={campo.secreto ? 'password' : 'text'}
                   autoComplete="off"
-                  maxLength={200}
+                  maxLength={400}
                   value={datos[campo.clave] ?? ''}
                   onChange={cambiar(campo.clave)}
                 />
@@ -401,9 +434,9 @@ export default function Envios() {
           Transportistas
         </h2>
         <p className="grupo__nota">
-          Conectá tu cuenta de cada empresa para que el carrito muestre tus tarifas a domicilio y a sucursal. Los
-          precios salen de tu contrato con cada una. Si no tenés ninguna, dejá el retiro y Uber Moto: lo demás queda a
-          coordinar por WhatsApp.
+          Conectá tu cuenta de cada empresa para que el carrito muestre tus tarifas a domicilio y a sucursal, a todo el
+          país. Con Andreani alcanza una cuenta gratuita. Si no conectás ninguna, dejá el retiro y Uber Moto: lo demás
+          queda a coordinar por WhatsApp.
         </p>
         <ul className="transportistas">
           {Object.keys(TRANSPORTISTAS).map((id) => (

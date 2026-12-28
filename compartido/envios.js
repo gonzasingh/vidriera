@@ -3,14 +3,28 @@ import { formatearPrecio } from './precios.js'
 export const TRANSPORTISTAS = {
   andreani: {
     nombre: 'Andreani',
-    ayuda: 'Te los da tu ejecutivo de cuentas cuando contratás Andreani para e-commerce.',
-    campos: [
-      { clave: 'usuario', etiqueta: 'Usuario de la API' },
-      { clave: 'clave', etiqueta: 'Contraseña de la API', secreto: true },
-      { clave: 'cliente', etiqueta: 'Número de cliente' },
-      { clave: 'contratoDomicilio', etiqueta: 'Contrato de envío a domicilio' },
-      { clave: 'contratoSucursal', etiqueta: 'Contrato de envío a sucursal', opcional: true },
-      { clave: 'sucursalOrigen', etiqueta: 'Sucursal desde donde despachás', opcional: true },
+    formas: [
+      {
+        id: 'cuenta',
+        nombre: 'Cuenta gratuita',
+        ayuda:
+          'Creá tu cuenta en andreani.com, entrá a Integraciones, elegí WooCommerce y copiá el Credential ID. No hace falta tener WooCommerce ni un contrato.',
+        enlace: { url: 'https://pymes.andreani.com/integraciones/', texto: 'Abrir Integraciones de Andreani' },
+        campos: [{ clave: 'credencial', etiqueta: 'Credential ID', secreto: true, ancho: true }],
+      },
+      {
+        id: 'contrato',
+        nombre: 'Con contrato',
+        ayuda: 'Te los da tu ejecutivo de cuentas cuando contratás Andreani para e-commerce.',
+        campos: [
+          { clave: 'usuario', etiqueta: 'Usuario de la API' },
+          { clave: 'clave', etiqueta: 'Contraseña de la API', secreto: true },
+          { clave: 'cliente', etiqueta: 'Número de cliente' },
+          { clave: 'contratoDomicilio', etiqueta: 'Contrato de envío a domicilio' },
+          { clave: 'contratoSucursal', etiqueta: 'Contrato de envío a sucursal', opcional: true },
+          { clave: 'sucursalOrigen', etiqueta: 'Sucursal desde donde despachás', opcional: true },
+        ],
+      },
     ],
   },
   correo: {
@@ -33,6 +47,11 @@ export const TRANSPORTISTAS = {
       { clave: 'operativaSucursal', etiqueta: 'Operativa puerta a sucursal', opcional: true },
     ],
   },
+}
+
+export const formaDeConectar = (id, forma) => {
+  const definicion = TRANSPORTISTAS[id]
+  return definicion?.formas?.find((f) => f.id === forma) ?? definicion?.formas?.[0] ?? definicion
 }
 
 export const SERVICIOS = { domicilio: 'a domicilio', sucursal: 'a sucursal' }

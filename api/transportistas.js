@@ -1,7 +1,9 @@
 const ANDREANI = 'https://apis.andreani.com'
+const ANDREANI_CUENTA = 'https://woocommerce-api-acom.andreani.com/api/v1'
 const CORREO = 'https://api.correoargentino.com.ar/micorreo/v1'
 const OCA = 'http://webservice.oca.com.ar/epak_tracking/Oep_TrackEPak.asmx/Tarifar_Envio_Corporativo'
 const ESPERA = 9000
+const CP_DE_PRUEBA = '1425'
 
 const basica = (usuario, clave) => `Basic ${Buffer.from(`${usuario}:${clave}`).toString('base64')}`
 
@@ -20,6 +22,23 @@ const plazoDe = (min, max) => {
   const [a, b] = [Math.round(numero(min)), Math.round(numero(max))]
   if (!(b > 0)) return a > 0 ? { min: a, max: a } : null
   return { min: a > 0 ? a : b, max: b }
+}
+
+const cajaUnica = ({ unidades, largo, ancho, alto, volumenCm3 }) => {
+  if (!(unidades > 1)) return { width: ancho, height: alto, depth: largo }
+  const lado = Math.ceil(Number(Math.cbrt(volumenCm3).toFixed(4)))
+  return { width: lado, height: lado, depth: lado }
+}
+
+const esCredencialAndreani = (valor) =>
+  /^(pyme|corpo|corporativo)\|/i.test(Buffer.from(String(valor ?? ''), 'base64').toString('utf8'))
+
+const modoDeContrato = ({ tipoDeEnvioNombre, modoDeEntregaNombre }) => {
+  if (/^bigger$/i.test(tipoDeEnvioNombre ?? '')) return 'bigger'
+  return (
+    { 'A domicilio': 'estándar', 'A sucursal': 'sucursal', 'Llega hoy': 'llega hoy' }[modoDeEntregaNombre] ??
+    String(modoDeEntregaNombre ?? '').toLowerCase()
+  )
 }
 
 const cuitConGuiones = (cuit) => {
@@ -83,6 +102,69 @@ export function crearTransportistas({ pedir = fetch, ahora = Date.now } = {}) {
       return token
     })
 
+  const andreaniSesion = (cred) =>
+    recordar(`andreani|${cred.credencial}`, 50, async () => {
+      if (!esCredencialAndreani(cred.credencial)) {
+        throw new Error(
+          'Ese no es un Credential ID de Andreani. Copialo entero desde Integraciones, opción WooCommerce',
+        )
+      }
+      const r = await llamar(
+        `${ANDREANI_CUENTA}/Login`,
+        { method: 'POST', headers: { Authorization: cred.credencial, 'Content-Type': 'application/json' } },
+        'Andreani',
+      )
+      if (r.status === 401 || r.status === 403) {
+        throw new Error('Andreani no aceptó el Credential ID. Generá uno nuevo en Integraciones y pegalo acá')
+      }
+      const sesion = (await leerJson(r, 'Andreani')).response
+      if (!sesion?.accessToken) throw new Error('Andreani no devolvió el permiso para cotizar')
+      return sesion
+    })
+
+  const andreaniCuenta = async (cred, { cpOrigen, cpDestino, paquete }) => {
+    const sesion = await andreaniSesion(cred)
+    const corporativo = String(sesion.clientType ?? '').toLowerCase() === 'corporativo'
+    const r = await llamar(
+      `${ANDREANI_CUENTA}/${corporativo ? 'Corporative' : 'Pyme'}/rates`,
+      {
+        method: 'POST',
+        headers: { 'X-Auth-Token': sesion.accessToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postal_code_origin: cpOrigen,
+          postal_code_destination: cpDestino,
+          products: [
+            {
+              quantity: 1,
+              price: paquete.valorDeclarado,
+              dimensions: { ...cajaUnica(paquete), grams: Math.max(1, Math.round(paquete.gramos)) },
+            },
+          ],
+          ...(corporativo
+            ? {
+                cl: sesion.cl,
+                Contracts: (sesion.contratos ?? []).map((c) => ({
+                  contract: c.numeroDeContrato,
+                  delivery_mode: modoDeContrato(c),
+                })),
+              }
+            : { force_bigger: false }),
+        }),
+      },
+      'Andreani',
+    )
+    if (r.status === 401 || r.status === 403) tokens.delete(`andreani|${cred.credencial}`)
+    const tarifas = (await leerJson(r, 'Andreani')).response?.rates ?? []
+    const precioDe = (...codigos) =>
+      codigos.map((codigo) => numero(tarifas.find((t) => t.code === codigo)?.total)).find((n) => n > 0)
+    const lista = [
+      { servicio: 'domicilio', precio: precioDe('estándar', 'estandar', 'bigger') },
+      { servicio: 'sucursal', precio: precioDe('sucursal') },
+    ].filter((o) => o.precio)
+    if (lista.length === 0) throw new Error('Andreani no devolvió precios para ese destino')
+    return lista.map((o) => ({ ...o, precio: Math.ceil(o.precio), plazo: null }))
+  }
+
   const correoToken = (cred) =>
     recordar(`correo|${cred.usuario}|${cred.clave}`, 50, async () => {
       const r = await llamar(
@@ -99,11 +181,20 @@ export function crearTransportistas({ pedir = fetch, ahora = Date.now } = {}) {
     })
 
   const andreani = {
-    async comprobar(cred) {
+    async comprobar(cred, { cpOrigen } = {}) {
+      if (cred.credencial) {
+        const lista = await andreaniCuenta(cred, {
+          cpOrigen,
+          cpDestino: CP_DE_PRUEBA,
+          paquete: { unidades: 1, gramos: 500, largo: 20, ancho: 15, alto: 10, valorDeclarado: 1000 },
+        })
+        return { sucursal: lista.some((o) => o.servicio === 'sucursal') }
+      }
       await andreaniToken(cred)
       return { sucursal: Boolean(cred.contratoSucursal) }
     },
-    async cotizar(cred, { cpDestino, paquete }) {
+    async cotizar(cred, { cpOrigen, cpDestino, paquete }) {
+      if (cred.credencial) return andreaniCuenta(cred, { cpOrigen, cpDestino, paquete })
       const token = await andreaniToken(cred)
       const contratos = [
         ['domicilio', cred.contratoDomicilio],

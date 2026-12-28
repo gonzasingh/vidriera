@@ -4,6 +4,7 @@ import {
   VIGENCIA_COTIZACION,
   armarPaquete,
   describirPlazo,
+  formaDeConectar,
   leerConfigEnvio,
   necesitaDireccion,
   nombreDeOpcion,
@@ -158,17 +159,17 @@ export function crearOperacionesEnvio({
   async function conectarTransportista(d, quien) {
     const tienda = await exigirEquipo(d, quien)
     const id = String(d.transportista ?? '')
-    const definicion = TRANSPORTISTAS[id]
-    if (!definicion) throw fallar('invalid-argument', 'Revisá el transportista')
+    if (!TRANSPORTISTAS[id]) throw fallar('invalid-argument', 'Revisá el transportista')
     if (!transportistas?.[id]) throw fallar('failed-precondition', 'Este transportista no está disponible')
     const cpOrigen = tienda.envio?.cp
     if (!cpOrigen) throw fallar('failed-precondition', 'Primero guardá el código postal desde donde despachás')
 
+    const { campos } = formaDeConectar(id, d.forma)
     const datos = {}
-    for (const campo of definicion.campos) {
+    for (const campo of campos) {
       const valor = String(d.datos?.[campo.clave] ?? '').trim()
       if (!valor && !campo.opcional) throw fallar('invalid-argument', `Falta completar: ${campo.etiqueta}`)
-      if (valor.length > 200) throw fallar('invalid-argument', `Revisá: ${campo.etiqueta}`)
+      if (valor.length > 400) throw fallar('invalid-argument', `Revisá: ${campo.etiqueta}`)
       if (valor) datos[campo.clave] = valor
     }
     let resultado
@@ -178,7 +179,7 @@ export function crearOperacionesEnvio({
       throw fallar('failed-precondition', e.message)
     }
     const guardar = Object.fromEntries(
-      Object.entries(datos).filter(([clave]) => !definicion.campos.find((c) => c.clave === clave)?.soloAlConectar),
+      Object.entries(datos).filter(([clave]) => !campos.find((c) => c.clave === clave)?.soloAlConectar),
     )
     Object.assign(guardar, resultado.guardar ?? {})
     await secretosRef(tienda.id).set({ [id]: cofre.cerrar(JSON.stringify(guardar)) }, { merge: true })
