@@ -487,7 +487,7 @@ export function datosIniciales(ahora = Date.now()) {
     'tiendas/barro-y-luna/config/categorias': { lista: categoriasDe('deco') },
     'tiendas/kiwi-mascotas': {
       ...nuevaTienda({ id: 'kiwi-mascotas', nombre: 'Kiwi Mascotas', rubro: 'mascotas', plan: 'basico' }),
-      estilo: 'vidrio',
+      estilo: 'material',
       colores: { principal: '#4b7a1f', secundario: '#e2703a', acento: '#f6cf4f', fondo: '#eef2e4' },
       creado: new Date(ahora - 41 * DIA),
     },

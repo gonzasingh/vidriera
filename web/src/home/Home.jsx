@@ -61,7 +61,7 @@ function Escala({ ancho, className, children }) {
 }
 
 function Probador() {
-  const [estilo, setEstilo] = useState('material')
+  const [estilo, setEstilo] = useState('vidrio')
   const [paleta, setPaleta] = useState('andina')
   const tienda = { ...muestra.tienda, estilo, colores: ORDEN[paleta].colores }
   const vista = { tienda, categorias: muestra.categorias, productos: muestra.productos, banner: muestra.banners[0] }

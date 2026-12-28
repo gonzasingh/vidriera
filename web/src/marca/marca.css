@@ -22,6 +22,35 @@
   --fuente-propia: 'Archivo Variable', system-ui, sans-serif;
   --titular: 'Noto Sans Variable', var(--fuente-propia);
   --salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --muelle: linear(
+    0,
+    0.036,
+    0.125,
+    0.242,
+    0.371,
+    0.498,
+    0.616,
+    0.72,
+    0.807,
+    0.878,
+    0.933,
+    0.974,
+    1.003,
+    1.021,
+    1.032,
+    1.037,
+    1.038,
+    1.036,
+    1.033,
+    1.028,
+    1.023,
+    1.018,
+    1.014,
+    1.01,
+    1.007,
+    1.004,
+    1
+  );
 }
 
 *,

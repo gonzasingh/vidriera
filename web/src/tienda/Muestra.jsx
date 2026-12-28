@@ -19,6 +19,7 @@ export default function Muestra({ tienda, categorias, productos, banner, cantida
         <Marco tienda={valor.tienda}>
           <div className="barra-lugar">
             <div className="barra">
+              {valor.tienda.estilo === 'vidrio' && <span className="barra__vidrio" />}
               <span className="marca">
                 <Marca tienda={valor.tienda} />
               </span>

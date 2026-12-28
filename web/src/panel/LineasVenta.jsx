@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useCategorias } from '../contexto/Tienda'
+import Gota from '../vidrio/Gota'
 import { formatearPrecio } from '../../../compartido/precios.js'
 import { recalcularItems } from '../utiles/ventas'
 import { MEDIOS_DE_PAGO } from './constantes'
@@ -204,6 +205,7 @@ export function ElegirCobro({ valor, onChange, total, idBase }) {
     <fieldset className="grupo grupo--cobro">
       <legend className="grupo__titulo">¿Cuánto pagó?</legend>
       <div className="segmentado" role="radiogroup" aria-label="¿Cuánto pagó?">
+        <Gota hacia="input:checked + span" clave={valor.modo} />
         {[
           ['todo', `Todo (${formatearPrecio(total)})`],
           ['parte', 'Una parte'],

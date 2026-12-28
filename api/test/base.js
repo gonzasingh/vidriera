@@ -2,6 +2,7 @@ import { crearCofre } from '../../compartido/cofre.js'
 import { FieldValue, Timestamp, crearCuentas, crearMemoria } from '../../compartido/memoria.js'
 import { crearOperaciones } from '../../compartido/operaciones.js'
 import { nuevaTienda } from '../../compartido/tienda.js'
+import { crearPush } from '../../compartido/push.js'
 import { fallar } from '../protocolo.js'
 
 export const DUENIO = { uid: 'duenio', email: 'norte@tiendas.local' }
@@ -45,6 +46,7 @@ export function preparar({
   meta = null,
   claveMaestra = '',
   transportistas = null,
+  webpush = null,
   ahora,
 } = {}) {
   const db = crearMemoria({
@@ -89,6 +91,7 @@ export function preparar({
   const cuentas = crearCuentas()
   const cofre = crearCofre('una-clave-de-prueba-bien-larga')
   db.doc('tiendas/norte/privado/gemini').set({ clave: cofre.cerrar('clave-gemini') })
+  const push = webpush && crearPush({ db, FieldValue, fallar, webpush, contacto: 'https://vidriera.test' })
   const armado = crearOperaciones({
     db,
     auth: cuentas,
@@ -103,8 +106,16 @@ export function preparar({
     esClaveMaestra: async (clave) => Boolean(claveMaestra) && clave === claveMaestra,
     transportistas,
     firmar: async (texto) => `firma:${texto}`,
+    notificar: push?.notificar,
     ...(ahora ? { ahora } : {}),
   })
   const leer = async (ruta) => (await db.doc(ruta).get()).data()
-  return { db, cuentas, cofre, leer, ...armado }
+  return {
+    db,
+    cuentas,
+    cofre,
+    leer,
+    ...armado,
+    operaciones: { ...armado.operaciones, ...push?.operaciones },
+  }
 }

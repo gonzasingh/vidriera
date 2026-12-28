@@ -12,6 +12,7 @@ import {
   TEMAS,
 } from '../servicios/banners'
 import { prepararFoto } from '../utiles/imagen'
+import Gota from '../vidrio/Gota'
 import { Campo, Confirmar, Dialogo, Icono, useAccion, useDialogo } from './ui'
 
 const OTRO = 'otro'
@@ -210,6 +211,7 @@ function FormularioBanner({ banner, orden }) {
       <fieldset className="grupo">
         <legend className="grupo__titulo">Color</legend>
         <div className="segmentado" role="radiogroup" aria-label="Color del banner">
+          <Gota hacia="input:checked + span" clave={datos.theme} />
           {Object.entries(TEMAS).map(([id, nombre]) => (
             <label key={id} className="segmentado__opcion">
               <input

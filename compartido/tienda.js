@@ -120,7 +120,7 @@ export const nuevaTienda = ({ id, nombre, rubro, plan = 'prueba', ahora = Date.n
   activo: true,
   plan,
   pruebaHasta: plan === 'prueba' ? finDePrueba(ahora) : null,
-  estilo: 'material',
+  estilo: 'vidrio',
   colores: COLORES_BASE,
   logo: '',
   icono: '',

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { Sesion } from './contexto/Sesion'
+import { hacerInstalable } from './instalar'
 import { ES_DEMO, USA_MEMORIA, modoCorrecto } from './modo'
 import Cargando from './marca/Cargando'
 
@@ -30,6 +31,7 @@ function Frontera() {
   const { pathname } = useLocation()
   useEffect(() => {
     if (!modoCorrecto()) location.reload()
+    hacerInstalable(pathname)
   }, [pathname])
   return null
 }

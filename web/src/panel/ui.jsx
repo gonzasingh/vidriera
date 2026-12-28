@@ -3,11 +3,15 @@ import {
   ArrowRightIcon,
   ArrowSquareOutIcon,
   ArrowUpIcon,
+  BellIcon,
+  ChatCircleTextIcon,
   CheckIcon,
   ImageIcon,
   MinusIcon,
+  PackageIcon,
   PencilSimpleIcon,
   PlusIcon,
+  ReceiptIcon,
   TrashIcon,
   WhatsappLogoIcon,
   XIcon,
@@ -19,7 +23,10 @@ import { mensajeDeError } from '../utiles/errores'
 const ICONOS = {
   abajo: ArrowDownIcon,
   arriba: ArrowUpIcon,
+  caja: PackageIcon,
+  campana: BellIcon,
   cerrar: XIcon,
+  charla: ChatCircleTextIcon,
   chat: WhatsappLogoIcon,
   check: CheckIcon,
   externo: ArrowSquareOutIcon,
@@ -29,6 +36,7 @@ const ICONOS = {
   mas: PlusIcon,
   menos: MinusIcon,
   papelera: TrashIcon,
+  pedido: ReceiptIcon,
 }
 
 export function Icono({ nombre, className = 'icono' }) {
@@ -131,7 +139,49 @@ export function useAccion() {
   return { ocupado, error, ejecutar, setError }
 }
 
-const SALIDA_MS = 160
+const SALIDA_MS = 200
+
+function useDeslizar(dialogo, cerrar) {
+  const gesto = useRef(null)
+  const mover = (y) => {
+    dialogo.current.style.translate = `0 ${y}px`
+  }
+  return {
+    onPointerDown: (e) => {
+      if (e.pointerType === 'mouse' || e.target.closest('button') || !matchMedia('(max-width: 640px)').matches) return
+      e.currentTarget.setPointerCapture(e.pointerId)
+      gesto.current = { desde: e.clientY, y: 0, antes: e.clientY, cuando: e.timeStamp, velocidad: 0 }
+      dialogo.current.dataset.arrastra = ''
+    },
+    onPointerMove: (e) => {
+      const g = gesto.current
+      if (!g) return
+      const paso = Math.max(1, e.timeStamp - g.cuando)
+      g.velocidad = 0.6 * ((e.clientY - g.antes) / paso) + 0.4 * g.velocidad
+      g.antes = e.clientY
+      g.cuando = e.timeStamp
+      const y = e.clientY - g.desde
+      g.y = y > 0 ? y : y / (1 - y / 60)
+      mover(g.y)
+    },
+    onPointerUp: () => {
+      const g = gesto.current
+      if (!g) return
+      gesto.current = null
+      delete dialogo.current.dataset.arrastra
+      const destino = g.y + g.velocidad * 180
+      if (destino > dialogo.current.offsetHeight * 0.4) cerrar()
+      else mover(0)
+    },
+    onPointerCancel: () => {
+      if (!gesto.current) return
+      gesto.current = null
+      delete dialogo.current.dataset.arrastra
+      mover(0)
+    },
+  }
+}
+
 const DialogoContext = createContext({ cerrar: () => {} })
 export const useDialogo = () => useContext(DialogoContext)
 
@@ -163,6 +213,8 @@ export function Dialogo({ titulo, subtitulo, ancho = false, onClose, children })
     )
   }, [onClose])
 
+  const deslizar = useDeslizar(referencia, cerrar)
+
   const clases = ['dialogo', ancho ? 'dialogo--ancho' : '', cerrando ? 'dialogo--saliendo' : '']
 
   return (
@@ -184,7 +236,7 @@ export function Dialogo({ titulo, subtitulo, ancho = false, onClose, children })
     >
       <DialogoContext.Provider value={{ cerrar }}>
         <div className="dialogo__panel">
-          <header className="dialogo__cabecera">
+          <header className="dialogo__cabecera" {...deslizar}>
             <div>
               <h2 id={idTitulo} className="dialogo__titulo">
                 {titulo}

@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { useAuth } from '../contexto/Sesion'
+import Gota from '../vidrio/Gota'
 import { DESTINOS_EGRESO, MEDIOS_DE_PAGO } from './constantes'
 import { actualizarMovimiento, agregarMovimiento, eliminarMovimiento } from '../servicios/caja'
 import { aInputFecha, desdeInputFecha, formatearFecha } from '../utiles/fechas'
@@ -66,6 +67,7 @@ function FormularioMovimiento({ movimiento }) {
   return (
     <form className="formulario" onSubmit={guardar}>
       <div className="segmentado" role="radiogroup" aria-label="Tipo de movimiento">
+        <Gota hacia="input:checked + span" clave={datos.type} />
         {TIPOS.map(([tipo, texto]) => (
           <label key={tipo} className="segmentado__opcion">
             <input

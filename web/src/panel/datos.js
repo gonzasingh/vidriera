@@ -17,6 +17,7 @@ export function useDatosPanel() {
   const ventas = useColeccion('orders')
   const movimientos = useColeccion('movements')
   const caja = useDocumento('config', 'caja')
+  const agente = useDocumento('config', 'agente')
   const { tienda } = useTienda()
   const { pack } = tienda.compra
   const conversaciones = useConsulta(
@@ -42,8 +43,10 @@ export function useDatosPanel() {
       },
       pack,
       conversaciones: conversaciones.datos.filter((c) => !c.prueba),
+      cargandoChats: conversaciones.cargando || agente.cargando,
+      contesta: Boolean(agente.datos?.activo),
       cargando: productos.cargando || costos.cargando || ventas.cargando || movimientos.cargando || caja.cargando,
       error: productos.error || costos.error || ventas.error || movimientos.error || caja.error,
     }
-  }, [productos, costos, ventas, movimientos, caja, conversaciones, pack])
+  }, [productos, costos, ventas, movimientos, caja, agente, conversaciones, pack])
 }

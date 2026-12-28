@@ -11,22 +11,13 @@ import Pie from './Pie'
 
 const ICONO_VIDRIERA = '/favicon.svg'
 
-const ponerIcono = (href, delCelular) => {
-  document.querySelector('link[rel="icon"]')?.setAttribute('href', href)
-  document.querySelector('link[rel="apple-touch-icon"]')?.remove()
-  if (delCelular) {
-    const enlace = document.createElement('link')
-    enlace.rel = 'apple-touch-icon'
-    enlace.href = delCelular
-    document.head.append(enlace)
-  }
-}
+const ponerIcono = (href) => document.querySelector('link[rel="icon"]')?.setAttribute('href', href)
 
 const pintarNavegador = (tienda) => {
   const { fondo } = tokensDe(tienda.colores, tienda.estilo)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fondo)
   document.documentElement.style.backgroundColor = fondo
-  ponerIcono(tienda.icono || tienda.logo || ICONO_VIDRIERA, tienda.icono)
+  ponerIcono(tienda.icono || tienda.logo || ICONO_VIDRIERA)
 }
 
 export function CargarTienda({ children }) {

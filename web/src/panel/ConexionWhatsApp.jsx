@@ -3,6 +3,7 @@ import { useTienda } from '../contexto/Tienda'
 import { conectarMeta, pedirQr, usarWhatsAppWeb } from '../servicios/tienda'
 import { useDocumento } from '../servicios/useFirestore'
 import { mostrarNumero } from '../utiles/whatsapp'
+import Gota from '../vidrio/Gota'
 import { enMs } from '../../../compartido/planes.js'
 import { Campo, Etiqueta, useAccion } from './ui'
 
@@ -206,6 +207,7 @@ export default function ConexionWhatsApp() {
     <fieldset className="grupo">
       <legend className="grupo__titulo">WhatsApp</legend>
       <div className="segmentado" role="radiogroup" aria-label="Cómo se conecta">
+        <Gota hacia="input:checked + span" clave={via} />
         {[
           ['web', 'Con código QR'],
           ['meta', 'API oficial de Meta'],

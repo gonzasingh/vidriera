@@ -86,7 +86,7 @@ Lo que carga el cliente:
 | Caja | Efectivo y cuenta, egresos e ingresos |
 | Banners | Carrusel de la portada, con fechas |
 | Categorías | Menú de la tienda |
-| Apariencia | Logo, cuatro colores y estilo: Material 3 Expressive, Liquid Glass o Neumorphism |
+| Apariencia | Logo, cuatro colores y estilo: Material 3 Expressive, Liquid Glass o Neumorphism. Las tiendas nuevas arrancan con Liquid Glass |
 | Mi tienda | WhatsApp, dirección, horarios, envíos, pagos y si se compra con cuenta |
 | Agente | Gemini, WhatsApp y cómo atiende (Pro) |
 
@@ -103,6 +103,16 @@ Cada tienda lo configura en **Panel › Envíos** y lo puede apagar ahí mismo. 
 - **Andreani, Correo Argentino y OCA**, a domicilio y a sucursal, con las tarifas del contrato de cada tienda. La tienda carga sus datos de API en el panel; se guardan cifrados en `tiendas/{id}/privado/envios`.
 
 Si ninguna empresa responde, queda «Envío a coordinar». Las cotizaciones se guardan 6 horas en memoria y el precio que ve el comprador va firmado con `CLAVE_CIFRADO`: el pedido lo vuelve a comprobar, así nadie puede cambiarlo. El envío elegido sale en el mensaje de WhatsApp y suma al total.
+
+## Avisos
+
+Cada persona los prende en su panel, en la campana. Llegan por pedidos, por chats nuevos o que esperan a una persona, y cuando un pedido deja un producto sin stock o con 5 unidades o menos. Se eligen por dispositivo.
+
+- En Android y en la compu llegan aunque el panel esté cerrado. En iPhone y iPad hay que instalarlo primero desde Safari: Compartir › Agregar a inicio.
+- Con el panel abierto salen adentro, sin repetirse en el celular.
+- El panel de cada tienda se instala con su nombre y su logo.
+- No hay que cargar ninguna variable: las claves se crean solas y quedan en `sistema/push`. Si se borran, hay que volver a prender los avisos en cada dispositivo.
+- Los chats con código QR avisan desde el servicio de `whatsapp/`. Al actualizarlo, corré `npm install` antes de `npm start`.
 
 ## Planes
 

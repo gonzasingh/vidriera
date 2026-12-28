@@ -1,0 +1,83 @@
+@property --arriba {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --der {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --abajo {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --izq {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.gota {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.gota[data-visible] {
+  opacity: 1;
+}
+
+.gota > i {
+  --punta: 0.26s var(--salida);
+  --cola: 0.52s var(--muelle);
+  position: absolute;
+  inset: 0;
+  background: var(--gota, currentColor);
+  clip-path: inset(var(--arriba) var(--der) var(--abajo) var(--izq) round var(--curva-gota, 999px));
+  transition: background-color 0.3s ease;
+}
+
+.gota[data-sentido='derecha'] > i {
+  transition:
+    --der var(--punta),
+    --izq var(--cola),
+    --arriba var(--punta),
+    --abajo var(--punta),
+    background-color 0.3s ease;
+}
+
+.gota[data-sentido='izquierda'] > i {
+  transition:
+    --izq var(--punta),
+    --der var(--cola),
+    --arriba var(--punta),
+    --abajo var(--punta),
+    background-color 0.3s ease;
+}
+
+.gota[data-sentido='abajo'] > i {
+  transition:
+    --abajo var(--punta),
+    --arriba var(--cola),
+    background-color 0.3s ease;
+}
+
+.gota[data-sentido='arriba'] > i {
+  transition:
+    --arriba var(--punta),
+    --abajo var(--cola),
+    background-color 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gota[data-sentido] > i {
+    transition: none;
+  }
+}

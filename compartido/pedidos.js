@@ -1,5 +1,6 @@
 import { calcularPrecios, formatearPrecio, precioDeVenta, precioPorMayor } from './precios.js'
 import { lineasDeEnvio } from './envios.js'
+import { novedadDePedido, quedaPoco } from './novedades.js'
 import { normalizarTelefono } from './telefono.js'
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -48,7 +49,7 @@ const limpio = (valor, max) =>
     .replace(/\s+/g, ' ')
     .slice(0, max)
 
-export function crearPedidos({ db, FieldValue, fallar, azar }) {
+export function crearPedidos({ db, FieldValue, fallar, azar, notificar = async () => {} }) {
   const tiendaRef = (id) => db.collection('tiendas').doc(id)
 
   const leerItems = (items) => {
@@ -150,7 +151,7 @@ export function crearPedidos({ db, FieldValue, fallar, azar }) {
     }
 
     const referencia = ordenes.doc(codigoPedido(azar))
-    const orden = await db.runTransaction(async (tx) => {
+    const { orden, bajos } = await db.runTransaction(async (tx) => {
       const productos = await leerProductos((ref) => tx.get(ref), tienda.id, items)
       const { lines, subtotal, discount, totalPrice, unidades } = calcular(tienda, items, productos)
       const datos = {
@@ -171,8 +172,20 @@ export function crearPedidos({ db, FieldValue, fallar, azar }) {
         tx.update(tiendaRef(tienda.id).collection('products').doc(id), { stock: productos[id].stock - cantidad }),
       )
       tx.create(referencia, datos)
-      return datos
+      const justos = Object.entries(unidades)
+        .map(([id, cantidad]) => ({
+          id,
+          name: productos[id].name,
+          antes: productos[id].stock,
+          stock: productos[id].stock - cantidad,
+        }))
+        .filter((p) => quedaPoco(p.antes, p.stock))
+      return { orden: datos, bajos: justos }
     })
+    await notificar(tienda.id, [
+      ...(bajos.length > 0 ? [{ tipo: 'stock', productos: bajos }] : []),
+      novedadDePedido(referencia.id, orden),
+    ])
 
     return {
       id: referencia.id,
