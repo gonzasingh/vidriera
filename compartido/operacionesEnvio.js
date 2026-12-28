@@ -176,6 +176,7 @@ export function crearOperacionesEnvio({
     try {
       resultado = (await transportistas[id].comprobar(datos, { cpOrigen })) ?? {}
     } catch (e) {
+      anotar(tienda.id, id, e)
       throw fallar('failed-precondition', e.message)
     }
     const guardar = Object.fromEntries(

@@ -172,11 +172,44 @@ test('Andreani con cuenta gratuita: explica por qué no conecta', async () => {
     con([[/Login$/, () => respuesta('', { status: 401 })]]).comprobar({ credencial: CREDENCIAL }, origen),
     /no aceptó el Credential ID/,
   )
-  const sinPrecios = con([
-    [/Login$/, () => respuesta({ response: { accessToken: 'x', clientType: 'pyme' } })],
-    [/rates$/, () => respuesta({ response: { rates: [] } })],
+  const sinPrecios = (contratos) =>
+    con([
+      [/Login$/, () => respuesta({ response: { accessToken: 'x', clientType: 'pyme', contratos } })],
+      [/rates$/, () => respuesta({ message: 'No hay cotizaciones disponibles.' }, { status: 404 })],
+      [/Branch/, () => respuesta('', { status: 500 })],
+    ])
+  await assert.rejects(
+    sinPrecios([]).comprobar({ credencial: CREDENCIAL }, origen),
+    /no tiene servicios de envío habilitados/,
+  )
+  await assert.rejects(
+    sinPrecios([{ modoDeEntregaNombre: 'A domicilio' }, { modoDeEntregaNombre: 'A sucursal' }]).comprobar(
+      { credencial: CREDENCIAL },
+      origen,
+    ),
+    /del CP 4000 al 1425\. Tipo de cuenta: pyme\. Servicios: estándar, sucursal\. Sucursal de origen: ninguna/,
+  )
+})
+
+test('Andreani con cuenta gratuita: si no hay precios, prueba con la sucursal de origen asignada', async () => {
+  const { pedir, llamadas } = pedidor([
+    [/Login$/, () => respuesta({ response: { accessToken: 'x', clientType: 'pyme', contratos: [] } })],
+    [/default-origin\?postalCode=4000$/, () => respuesta({ response: { data: { sucursal: { codigo: 'TUC' } } } })],
+    [
+      /rates$/,
+      (_, { body }) =>
+        JSON.parse(body).branch_code_origin === 'TUC'
+          ? respuesta({ response: { rates: [{ code: 'estándar', total: 14702.06 }] } })
+          : respuesta({ message: 'No hay cotizaciones disponibles.' }, { status: 404 }),
+    ],
   ])
-  await assert.rejects(sinPrecios.comprobar({ credencial: CREDENCIAL }, origen), /no devolvió precios/)
+  const { andreani } = crearTransportistas({ pedir })
+  const paquete = armarPaquete(undefined, 1, 30000)
+  const pedirPrecio = (cpDestino) =>
+    andreani.cotizar({ credencial: CREDENCIAL }, { cpOrigen: '4000', cpDestino, paquete })
+  assert.deepEqual(await pedirPrecio('1425'), [{ servicio: 'domicilio', precio: 14703, plazo: null }])
+  await pedirPrecio('9410')
+  assert.equal(llamadas.filter((l) => l.url.includes('/Branch/')).length, 1)
 })
 
 test('Correo Argentino: valida la cuenta y elige la tarifa más barata de cada tipo', async () => {
