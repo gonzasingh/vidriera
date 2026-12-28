@@ -85,6 +85,17 @@
   }
 }
 
+.home__marca {
+  display: flex;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+
+.home__marca:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 6px;
+}
+
 .home__barra .marca-propia {
   display: flex;
 }

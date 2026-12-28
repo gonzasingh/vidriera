@@ -1503,6 +1503,14 @@
   padding: 32px 4px 0;
 }
 
+.pie__inicio {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
 .pie__marca p {
   max-width: 40ch;
   margin-top: 8px;

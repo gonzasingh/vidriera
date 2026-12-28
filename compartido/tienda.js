@@ -123,6 +123,7 @@ export const nuevaTienda = ({ id, nombre, rubro, plan = 'prueba', ahora = Date.n
   estilo: 'material',
   colores: COLORES_BASE,
   logo: '',
+  icono: '',
   descripcion: '',
   direccion: '',
   horarios: '',

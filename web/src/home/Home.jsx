@@ -21,6 +21,7 @@ import stock from './capturas/stock.webp'
 import stockCelular from './capturas/stock-celular.webp'
 import ventas from './capturas/ventas.webp'
 import ventasCelular from './capturas/ventas-celular.webp'
+import { irArriba } from '../utiles/arriba'
 import Barra from './Barra'
 import Charlas from './Charlas'
 import Frente from './Frente'
@@ -544,7 +545,9 @@ export default function Home() {
         <Pedir plan={plan} setPlan={setPlan} />
       </main>
       <footer className="home__pie">
-        <Marca tam={34} />
+        <a href="/" className="home__marca" onClick={irArriba}>
+          <Marca tam={34} />
+        </a>
         <nav aria-label="Legales">
           <Link to="/terminos">Términos</Link>
           <Link to="/privacidad">Privacidad</Link>

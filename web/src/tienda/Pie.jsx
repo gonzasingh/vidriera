@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom'
 import { useTienda } from '../contexto/Tienda'
 import { urlWhatsapp } from '../utiles/whatsapp'
 import { MARCA } from '../marca/contacto'
-import { Marca } from './Barra'
+import { AlInicio, Marca } from './Barra'
 
 export default function Pie() {
   const { tienda, a } = useTienda()
@@ -36,7 +36,9 @@ export default function Pie() {
       )}
       <div className="pie__base">
         <div className="pie__marca">
-          <Marca tienda={tienda} />
+          <AlInicio className="pie__inicio">
+            <Marca tienda={tienda} />
+          </AlInicio>
           {tienda.descripcion && <p>{tienda.descripcion}</p>}
         </div>
         <div className="pie__redes">

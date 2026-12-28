@@ -18,6 +18,7 @@ import {
 
 const TOPE_SOLICITUDES = 100
 const IMAGEN = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
+export const MAX_ICONO = 60_000
 
 export const crearClaveDe =
   ({ db, cofre }) =>
@@ -258,6 +259,16 @@ export function crearOperaciones({
         }
         const envio = await envios.verificarEnvio(tienda, d.envio, d.items)
         return pedidos.crear(tienda, { items: d.items, comprador: d.comprador, usuario: quien, envio })
+      },
+
+      async guardarIcono(d, quien) {
+        const tienda = await exigirEquipo(d, quien)
+        const icono = String(d.icono ?? '')
+        if (icono && (icono.length > MAX_ICONO || !IMAGEN.test(icono))) {
+          throw fallar('invalid-argument', 'El ícono tiene que ser una imagen PNG, JPG o WebP liviana')
+        }
+        await db.collection('tiendas').doc(tienda.id).update({ icono, actualizado: FieldValue.serverTimestamp() })
+        return { ok: true }
       },
 
       cotizarEnvio: envios.cotizarEnvio,

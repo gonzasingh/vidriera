@@ -169,3 +169,23 @@ test('si la cuenta maestra quedó sin perfil, se completa sin cambiarle la clave
   assert.deepEqual(await operaciones.prepararMaestra({ clave: 'clave-maestra-1' }, { uid: cuenta.uid }), { ok: true })
   assert.equal((await leer(`usuarios/${cuenta.uid}`)).rol, 'admin')
 })
+
+test('el ícono de la pestaña lo cambia solo el equipo de la tienda y tiene que ser una imagen liviana', async () => {
+  const { operaciones, leer } = preparar()
+  const icono = 'data:image/png;base64,iVBORw0KGgo='
+  await assert.rejects(operaciones.guardarIcono({ tiendaId: 'norte', icono }, OTRO), falla('permission-denied'))
+  await operaciones.guardarIcono({ tiendaId: 'norte', icono }, DUENIO)
+  assert.equal((await leer('tiendas/norte')).icono, icono)
+  for (const malo of [
+    'data:image/svg+xml;base64,PHN2Zz4=',
+    'https://otro.sitio/icono.png',
+    `${icono}${'A'.repeat(60_000)}`,
+  ]) {
+    await assert.rejects(
+      operaciones.guardarIcono({ tiendaId: 'norte', icono: malo }, DUENIO),
+      falla('invalid-argument'),
+    )
+  }
+  await operaciones.guardarIcono({ tiendaId: 'norte', icono: '' }, ADMIN)
+  assert.equal((await leer('tiendas/norte')).icono, '')
+})

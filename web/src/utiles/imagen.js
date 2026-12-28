@@ -63,3 +63,27 @@ export const miniaturaDe = async (origen) => {
   await imagen.decode()
   return achicar(imagen, true, MINIATURA.ancho, MINIATURA.maximo)
 }
+
+export const ICONO = { lados: [192, 128, 96, 64], maximo: 60_000 }
+
+export const prepararIcono = async (archivo) => {
+  const imagen = await leerImagen(archivo)
+  const ancho = imagen.naturalWidth || imagen.width || 512
+  const alto = imagen.naturalHeight || imagen.height || 512
+  for (const lado of ICONO.lados) {
+    const lienzo = document.createElement('canvas')
+    lienzo.width = lado
+    lienzo.height = lado
+    const escala = Math.min(lado / ancho, lado / alto)
+    const w = Math.round(ancho * escala)
+    const h = Math.round(alto * escala)
+    const contexto = lienzo.getContext('2d')
+    contexto.imageSmoothingQuality = 'high'
+    contexto.drawImage(imagen, Math.round((lado - w) / 2), Math.round((lado - h) / 2), w, h)
+    for (const tipo of ['image/png', 'image/webp']) {
+      const resultado = lienzo.toDataURL(tipo, 0.9)
+      if (resultado.startsWith(`data:${tipo}`) && resultado.length <= ICONO.maximo) return resultado
+    }
+  }
+  throw new Error('El ícono pesa demasiado aun achicado. Probá con otra imagen.')
+}

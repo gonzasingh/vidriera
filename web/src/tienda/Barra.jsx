@@ -4,12 +4,33 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useCart } from '../contexto/Carrito'
 import { useAuth } from '../contexto/Sesion'
 import { useTienda } from '../contexto/Tienda'
+import { subirArriba } from '../utiles/arriba'
 
 export function Marca({ tienda }) {
   return tienda.logo ? (
     <img className="marca__logo" src={tienda.logo} alt={tienda.nombre} />
   ) : (
     <span className="marca__nombre">{tienda.nombre}</span>
+  )
+}
+
+export function AlInicio({ className, alTocar, children }) {
+  const { a } = useTienda()
+  const { pathname } = useLocation()
+  const inicio = a()
+  return (
+    <Link
+      className={className}
+      to={inicio}
+      onClick={(e) => {
+        alTocar?.()
+        if (pathname.replace(/\/$/, '') !== inicio) return
+        e.preventDefault()
+        subirArriba()
+      }}
+    >
+      {children}
+    </Link>
   )
 }
 
@@ -96,9 +117,9 @@ export default function Barra() {
   return (
     <header className="barra-lugar">
       <div className="barra" data-abierta={abierta || undefined}>
-        <Link className="marca" to={a()}>
+        <AlInicio className="marca" alTocar={() => setAbierta(false)}>
           <Marca tienda={tienda} />
-        </Link>
+        </AlInicio>
         <nav className="barra__categorias" id="menu-categorias" aria-label="Categorías">
           {menu.categorias.map((c) => (
             <NavLink key={c.id} to={a(`/categoria/${c.id}`)}>

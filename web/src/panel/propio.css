@@ -520,6 +520,41 @@
   object-fit: contain;
 }
 
+.icono-editor__vista {
+  display: grid;
+  place-items: end start;
+  height: 84px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #dfe6ee, #cfd8e3);
+}
+
+.icono-editor__pestana {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(260px, 100%);
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 14px 14px 0 0;
+  background: #fff;
+  color: #2a3340;
+  font-size: 0.92rem;
+}
+
+.icono-editor__pestana img {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.icono-editor__pestana span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .apariencia__controles {
   display: grid;
   gap: 1.75rem;

@@ -2,6 +2,7 @@ import { ListIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Marca from '../marca/Marca'
+import { irArriba } from '../utiles/arriba'
 
 const SECCIONES = [
   ['panel', 'Panel'],
@@ -42,7 +43,16 @@ export default function Barra({ onBajar, onPedir }) {
 
   return (
     <header className="home__barra" ref={raiz} data-abierta={abierta || undefined}>
-      <Marca tam={40} />
+      <a
+        href="/"
+        className="home__marca"
+        onClick={(e) => {
+          setAbierta(false)
+          irArriba(e)
+        }}
+      >
+        <Marca tam={40} />
+      </a>
       <nav aria-label="Secciones" className="home__secciones">
         {SECCIONES.map(([seccion, texto]) => (
           <button key={seccion} type="button" onClick={() => onBajar(seccion)}>

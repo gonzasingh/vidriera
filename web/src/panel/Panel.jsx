@@ -70,7 +70,11 @@ function Navegacion({ avisos }) {
   return (
     <nav className="panel-nav" aria-label="Secciones del panel" data-abierta={abierta || undefined}>
       <Link className="panel-nav__marca" to={a()}>
-        {tienda.logo ? <img src={tienda.logo} alt="" /> : <span aria-hidden="true">{tienda.nombre[0]}</span>}
+        {tienda.icono || tienda.logo ? (
+          <img src={tienda.icono || tienda.logo} alt="" />
+        ) : (
+          <span aria-hidden="true">{tienda.nombre[0]}</span>
+        )}
         <b>{tienda.nombre}</b>
       </Link>
       <ul>

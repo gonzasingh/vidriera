@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useCategorias, useTienda } from '../contexto/Tienda'
-import { guardarTienda } from '../servicios/tienda'
+import { guardarIcono, guardarTienda } from '../servicios/tienda'
 import { revisarColores, tokensDe } from '../tema'
 import Muestra from '../tienda/Muestra'
-import { prepararFoto } from '../utiles/imagen'
+import { prepararFoto, prepararIcono } from '../utiles/imagen'
 import { COLORES, ESTILOS, HEX, PALETAS } from '../../../compartido/tienda.js'
 import { useDatos } from './datos'
 import { Icono, useAccion } from './ui'
@@ -59,22 +59,27 @@ function SelectorColor({ nombre, valor, onChange }) {
   )
 }
 
+const borradorDe = (tienda) => ({
+  estilo: tienda.estilo,
+  colores: tienda.colores,
+  logo: tienda.logo ?? '',
+  icono: tienda.icono ?? '',
+})
+
 export default function Apariencia() {
   const { tienda } = useTienda()
   const { categorias } = useCategorias()
   const { productos } = useDatos()
   const guardado = useAccion()
   const foto = useAccion()
-  const [borrador, setBorrador] = useState(() => ({
-    estilo: tienda.estilo,
-    colores: tienda.colores,
-    logo: tienda.logo ?? '',
-  }))
+  const icono = useAccion()
+  const [borrador, setBorrador] = useState(() => borradorDe(tienda))
   const cambiar = (cambios) => setBorrador((b) => ({ ...b, ...cambios }))
 
   const sinCambios =
     borrador.estilo === tienda.estilo &&
     borrador.logo === (tienda.logo ?? '') &&
+    borrador.icono === (tienda.icono ?? '') &&
     iguales(borrador.colores, tienda.colores)
   const avisos = revisarColores(borrador.colores)
   const vista = useMemo(() => ({ ...tienda, ...borrador }), [tienda, borrador])
@@ -88,6 +93,18 @@ export default function Apariencia() {
     const archivo = e.target.files[0]
     e.target.value = ''
     if (archivo) await foto.ejecutar(async () => cambiar({ logo: await prepararFoto(archivo, 480, 190_000) }))
+  }
+
+  const subirIcono = async (e) => {
+    const archivo = e.target.files[0]
+    e.target.value = ''
+    if (archivo) await icono.ejecutar(async () => cambiar({ icono: await prepararIcono(archivo) }))
+  }
+
+  const guardar = async () => {
+    const { icono: nuevoIcono, ...ficha } = borrador
+    await guardarTienda(ficha)
+    if (nuevoIcono !== (tienda.icono ?? '')) await guardarIcono(nuevoIcono)
   }
 
   return (
@@ -203,6 +220,44 @@ export default function Apariencia() {
           </div>
         </fieldset>
 
+        <fieldset className="grupo">
+          <legend className="grupo__titulo">Ícono de la pestaña</legend>
+          <div className="logo-editor">
+            <span className="icono-editor__vista" aria-hidden="true">
+              <span className="icono-editor__pestana">
+                <img src={borrador.icono || borrador.logo || '/favicon.svg'} alt="" />
+                <span>{tienda.nombre}</span>
+              </span>
+            </span>
+            <div className="acciones">
+              <label className="btn btn--suave btn--chico btn--archivo">
+                <Icono nombre="foto" />
+                {icono.ocupado ? 'Preparando…' : borrador.icono ? 'Cambiar' : 'Subir ícono'}
+                <input
+                  type="file"
+                  accept="image/png,image/webp,image/jpeg,image/svg+xml"
+                  onChange={subirIcono}
+                  disabled={icono.ocupado}
+                />
+              </label>
+              {borrador.icono && (
+                <button
+                  type="button"
+                  className="btn btn--peligro-suave btn--chico"
+                  onClick={() => cambiar({ icono: '' })}
+                >
+                  Quitar
+                </button>
+              )}
+            </div>
+            <p className="campo__ayuda">
+              Se ve en la pestaña del navegador, en los favoritos y al agregar la tienda a la pantalla del celular. Usá
+              una imagen cuadrada, como el dibujo de tu logo sin el texto. Sin ícono se usa el logo.
+            </p>
+            {icono.error && <p className="aviso aviso--error">{icono.error}</p>}
+          </div>
+        </fieldset>
+
         {guardado.error && (
           <p className="aviso aviso--error" role="alert">
             {guardado.error}
@@ -214,7 +269,7 @@ export default function Apariencia() {
               type="button"
               className="btn btn--suave"
               disabled={guardado.ocupado}
-              onClick={() => setBorrador({ estilo: tienda.estilo, colores: tienda.colores, logo: tienda.logo ?? '' })}
+              onClick={() => setBorrador(borradorDe(tienda))}
             >
               Descartar
             </button>
@@ -222,7 +277,7 @@ export default function Apariencia() {
               type="button"
               className="btn"
               disabled={guardado.ocupado}
-              onClick={() => guardado.ejecutar(() => guardarTienda(borrador))}
+              onClick={() => guardado.ejecutar(guardar)}
             >
               {guardado.ocupado ? 'Guardando…' : 'Guardar cambios'}
             </button>

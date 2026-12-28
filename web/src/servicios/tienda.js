@@ -76,5 +76,6 @@ export const actualizarConversacion = (telefono, cambios) =>
 
 export const cotizarEnvio = llamar('cotizarEnvio')
 export const guardarEnvios = llamar('guardarEnvios')
+export const guardarIcono = (icono) => llamar('guardarIcono')({ tiendaId: idTienda(), icono })
 export const conectarTransportista = llamar('conectarTransportista')
 export const desconectarTransportista = llamar('desconectarTransportista')
