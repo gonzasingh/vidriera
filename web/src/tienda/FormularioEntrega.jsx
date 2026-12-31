@@ -31,6 +31,7 @@ export default function FormularioEntrega({
   ocupado,
   error,
   onEnviar,
+  children,
 }) {
   const [datos, setDatos] = useState({ ...VACIO, ...iniciales })
   const [eligeRetiro, setRetira] = useState(false)
@@ -120,6 +121,7 @@ export default function FormularioEntrega({
         value={datos.notes}
         onChange={cambiar('notes')}
       />
+      {children}
       {error && (
         <p className="nota nota--error" role="alert">
           {error}

@@ -198,7 +198,7 @@ function Vitrina() {
             <h3>El pedido te llega escrito</h3>
             <p>
               Tu cliente elige, carga sus datos y toca un botón. A tu WhatsApp llega esto, con el stock ya reservado.
-              Vos coordinás el pago y el envío.
+              Vos coordinás el envío y el pago, o lo cobrás ahí mismo con Mercado Pago.
             </p>
             <ul>
               {[
@@ -302,6 +302,7 @@ const LISTAS = {
     'Los tres estilos y tus cuatro colores',
     'Productos, fotos y banners sin tope',
     'Pedidos cerrados por WhatsApp',
+    'Cobro con tu cuenta de Mercado Pago',
     'Ventas, stock y caja',
     'Te ayudamos desde adentro del panel',
   ],
@@ -350,7 +351,7 @@ function Planes({ onElegir }) {
 const PREGUNTAS = [
   [
     '¿Cobran los pagos por la página?',
-    'No. El cliente confirma el pedido y te escribe por WhatsApp. Vos le pasás el alias, el link de pago o lo que uses siempre. La plata nunca pasa por nosotros.',
+    'Si conectás tu cuenta de Mercado Pago, tu cliente puede pagar al terminar la compra y la plata entra directo en tu cuenta. Mercado Pago cobra su comisión. Si no, te escribe por WhatsApp y le pasás el alias, el link de pago o lo que uses siempre. La plata nunca pasa por nosotros.',
   ],
   [
     '¿Qué necesito para el agente?',

@@ -7,7 +7,7 @@ import { SOPORTE } from './notificaciones'
 import { Dialogo, Icono, useDialogo } from './ui'
 
 const TIPOS = [
-  ['pedidos', 'Pedidos', 'Los que llegan de la tienda o cierra el agente'],
+  ['pedidos', 'Pedidos', 'Los que llegan de la tienda o cierra el agente, y cuando te los pagan online'],
   ['chats', 'Chats', 'Cuando escribe alguien nuevo o hace falta que contestes vos'],
   ['stock', 'Stock', 'Cuando un pedido agota un producto o deja pocas unidades'],
 ]

@@ -6,6 +6,7 @@ import {
   BellIcon,
   ChatCircleTextIcon,
   CheckIcon,
+  CreditCardIcon,
   ImageIcon,
   MinusIcon,
   PackageIcon,
@@ -35,6 +36,7 @@ const ICONOS = {
   lapiz: PencilSimpleIcon,
   mas: PlusIcon,
   menos: MinusIcon,
+  pago: CreditCardIcon,
   papelera: TrashIcon,
   pedido: ReceiptIcon,
 }

@@ -1289,6 +1289,23 @@
   width: 100%;
 }
 
+.gracias__estado {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.gracias__estado svg {
+  flex: none;
+  color: var(--principal-texto);
+}
+
+.elegir-pago legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+}
+
 .envio {
   display: grid;
   gap: 12px;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { aFecha } from '../utiles/fechas'
 import { esWeb } from '../utiles/ventas'
-import { AJUSTE_DE, STOCK_BAJO, novedadDePedido, quedaPoco } from '../../../compartido/novedades.js'
+import { AJUSTE_DE, STOCK_BAJO, novedadDePago, novedadDePedido, quedaPoco } from '../../../compartido/novedades.js'
 
 const RECIEN = 10 * 60000
 const ESPERA_DE_STOCK = 60000
@@ -34,10 +34,14 @@ const quedoJusto = (venta, productos) =>
     return p && quedaPoco(p.stock + quantity, p.stock) ? [{ id, name: p.name, stock: p.stock }] : []
   })
 
+const pagosOnline = (ventas) =>
+  ventas.flatMap((venta) => (venta.payments ?? []).filter((p) => p.mp).map((pago) => ({ venta, pago })))
+
 export function useNovedades({ datos, ajustes, chatAbierto }) {
   const { ventas, productos, conversaciones, contesta, cargando, cargandoChats } = datos
   const [cola, setCola] = useState([])
   const ventasVistas = useRef(null)
+  const pagosVistos = useRef(null)
   const chatsVistos = useRef(null)
   const recientes = useRef([])
   const conStockAvisado = useRef(new Set())
@@ -56,6 +60,10 @@ export function useNovedades({ datos, ajustes, chatAbierto }) {
     const nuevas = antes
       ? ventas.filter((v) => !antes.has(v.id) && v.status === 'generada' && esWeb(v) && hace(v.fecha) < RECIEN)
       : []
+    const cobros = pagosOnline(ventas)
+    const cobrosAntes = pagosVistos.current
+    pagosVistos.current = new Set(cobros.map(({ pago }) => pago.mp))
+    const pagados = cobrosAntes ? cobros.filter(({ pago }) => !cobrosAntes.has(pago.mp)) : []
     recientes.current = [
       ...recientes.current.filter((r) => Date.now() - r.desde < ESPERA_DE_STOCK),
       ...nuevas.map((venta) => ({ venta, desde: Date.now() })),
@@ -69,6 +77,10 @@ export function useNovedades({ datos, ajustes, chatAbierto }) {
         ? [{ tipo: 'stock', productos: justos, clave: `stock-${justos.map((p) => p.id + p.stock)}` }]
         : []),
       ...nuevas.map((v) => ({ ...novedadDePedido(v.id, v), clave: `pedido-${v.id}` })),
+      ...pagados.map(({ venta, pago }) => ({
+        ...novedadDePago(venta.id, venta, pago.amount),
+        clave: `pago-${pago.mp}`,
+      })),
     ])
   }, [ventas, productos, cargando, sumar])
 

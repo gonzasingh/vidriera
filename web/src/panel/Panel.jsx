@@ -3,6 +3,7 @@ import {
   BellIcon,
   CashRegisterIcon,
   ChatsCircleIcon,
+  CreditCardIcon,
   DotsThreeIcon,
   ImagesSquareIcon,
   PackageIcon,
@@ -36,6 +37,7 @@ import Apariencia from './Apariencia'
 import Banners from './Banners'
 import Caja from './Caja'
 import Categorias from './Categorias'
+import Cobros from './Cobros'
 import { DatosPanelContext, useDatosPanel } from './datos'
 import { problemaDeMeta } from './ConexionWhatsApp'
 import Envios from './Envios'
@@ -64,6 +66,7 @@ const SECCIONES = [
   { id: 'apariencia', nombre: 'Apariencia', icono: PaletteIcon, pantalla: Apariencia },
   { id: 'tienda', nombre: 'Mi tienda', icono: StorefrontIcon, pantalla: MiTienda },
   { id: 'envios', nombre: 'Envíos', icono: TruckIcon, pantalla: Envios },
+  { id: 'cobros', nombre: 'Cobros', icono: CreditCardIcon, pantalla: Cobros },
   { id: 'agente', nombre: 'Agente', icono: RobotIcon, pantalla: Agente, pro: true },
 ]
 const EN_BARRA = 4
@@ -218,6 +221,12 @@ function AvisosDeCuenta() {
       {meta?.grave && (
         <p className="cinta cinta--error" role="alert">
           {meta.texto} <Link to={a('/panel/agente')}>Ir a Agente</Link>
+        </p>
+      )}
+      {tienda.mercadopago?.falla && (
+        <p className="cinta cinta--error" role="alert">
+          Mercado Pago dejó de aceptar la conexión y el carrito no está cobrando.{' '}
+          <Link to={a('/panel/cobros')}>Ir a Cobros</Link>
         </p>
       )}
       {esMaestra && (

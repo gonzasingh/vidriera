@@ -8,8 +8,10 @@ import { crearCofre } from '../compartido/cofre.js'
 import { crearGemini } from '../compartido/gemini.js'
 import { crearOperaciones } from '../compartido/operaciones.js'
 import { crearPush } from '../compartido/push.js'
+import { ID_VALIDO } from '../compartido/tienda.js'
 import { compararProyectos, diagnosticar, leerCuentaDeServicio, resumirWhatsApp } from './diagnostico.js'
 import { crearInstalable } from './instalable.js'
+import { crearMercadoPago } from './mercadopago.js'
 import { crearMeta, firmaValida } from './meta.js'
 import { atender, fallar } from './protocolo.js'
 import { crearTransportistas } from './transportistas.js'
@@ -49,7 +51,11 @@ const push = crearPush({
   contacto: direccion.startsWith('https://') ? direccion : 'https://tuvidriera.vercel.app',
 })
 const instalable = crearInstalable({ db })
-const { operaciones: propias, agente } = crearOperaciones({
+const {
+  operaciones: propias,
+  agente,
+  pagos,
+} = crearOperaciones({
   db,
   auth: getAuth(),
   FieldValue,
@@ -66,6 +72,11 @@ const { operaciones: propias, agente } = crearOperaciones({
     return createHmac('sha256', process.env.CLAVE_CIFRADO).update(`envio|${texto}`).digest('base64url')
   },
   anotarEnvio: (tiendaId, transportista, e) => console.error('envio', tiendaId, transportista, e?.message),
+  mercadopago: crearMercadoPago({
+    clientId: process.env.MP_CLIENT_ID,
+    clientSecret: process.env.MP_CLIENT_SECRET,
+  }),
+  anotarPago: (tiendaId, e) => console.error('mercadopago', tiendaId, e?.estado ?? '', e?.message, e?.detalle ?? ''),
   notificar: push.notificar,
 })
 const operaciones = { ...propias, ...push.operaciones }
@@ -112,6 +123,7 @@ app.get('/api/estado', async (req, res) => {
     claveMaestra: Boolean(process.env.CLAVE_MAESTRA),
     meta: Boolean(process.env.META_APP_SECRET && process.env.META_VERIFY_TOKEN),
     whatsapp: meta ? ultimoWhatsApp.datos : null,
+    mercadopago: Boolean(process.env.MP_CLIENT_ID && process.env.MP_CLIENT_SECRET),
   })
 })
 
@@ -162,7 +174,28 @@ app.get('/api/seguimientos', async (req, res) => {
       }
     }
   }
+  await pagos.renovarConexiones().catch((e) => console.error('mercadopago', e))
   res.json({ hechos })
+})
+
+app.get('/api/mercadopago', (req, res) => {
+  const estado = String(req.query.state ?? '')
+  const [tiendaId] = estado.split('.')
+  if (!ID_VALIDO.test(tiendaId)) return res.redirect('/ingresar')
+  const datos = new URLSearchParams({ codigo: String(req.query.code ?? ''), estado })
+  res.set('Cache-Control', 'no-store').redirect(`/${tiendaId}/panel/cobros?${datos}`)
+})
+
+app.post('/api/mercadopago/:tiendaId', express.json({ limit: '100kb' }), async (req, res) => {
+  const tipo = req.body?.type ?? req.query.type ?? req.query.topic
+  const id = req.body?.data?.id ?? req.query['data.id'] ?? req.query.id
+  try {
+    if (tipo === 'payment') await pagos.recibirAviso(req.params.tiendaId, String(id ?? ''))
+    res.sendStatus(200)
+  } catch (e) {
+    console.error('mercadopago', req.params.tiendaId, e?.message)
+    res.sendStatus(500)
+  }
 })
 
 app.get('/api/app/:tiendaId/:archivo', async (req, res) => {

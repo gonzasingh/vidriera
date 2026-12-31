@@ -1,4 +1,3 @@
-import { MotorcycleIcon, WhatsappLogoIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useCart } from '../contexto/Carrito'
@@ -6,72 +5,14 @@ import { useAuth } from '../contexto/Sesion'
 import { useTienda } from '../contexto/Tienda'
 import { crearPedido, obtenerDatosEnvio } from '../servicios/tienda'
 import { mensajeDeError } from '../utiles/errores'
-import { urlWhatsapp } from '../utiles/whatsapp'
-import { urlUber } from '../../../compartido/envios.js'
+import { POR_MERCADOPAGO, cobraOnline } from '../../../compartido/pagos.js'
 import { formatearPrecio } from '../../../compartido/precios.js'
 import CalcularEnvio from './CalcularEnvio'
+import ElegirPago from './ElegirPago'
 import FormularioEntrega from './FormularioEntrega'
+import Gracias from './Gracias'
 import { Resumen } from './PaginaCarrito'
-
-function PedirUber({ pedido, destino }) {
-  const { tienda } = useTienda()
-  const uber = tienda.envio?.uber ?? {}
-  return (
-    <div className="gracias__uber">
-      <MotorcycleIcon size={28} aria-hidden="true" />
-      <div>
-        <b>Lo llevás con Uber Moto</b>
-        <p>
-          Esperá a que {tienda.nombre} te avise por WhatsApp que el pedido {pedido.id} está listo. Ahí pedí la moto
-          desde la app de Uber: ya va con el retiro en el local y tu dirección cargados. El viaje lo pagás en Uber.
-        </p>
-        <a
-          className="boton boton--segundo"
-          href={urlUber({ direccion: tienda.direccion, lat: uber.lat, lng: uber.lng, nombre: tienda.nombre }, destino)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Abrir Uber
-        </a>
-      </div>
-    </div>
-  )
-}
-
-function Gracias({ pedido, destino }) {
-  const { tienda, a } = useTienda()
-  const { numero } = tienda.whatsapp
-  return (
-    <main className="pagina pagina--angosta gracias">
-      <h1 className="titulo">Pedido {pedido.id}</h1>
-      <p className="gracias__total">{formatearPrecio(pedido.total)}</p>
-      {pedido.envio && pedido.envio.precio > 0 && (
-        <p className="nota">
-          Incluye {pedido.envio.nombre}: {formatearPrecio(pedido.envio.precio)}
-        </p>
-      )}
-      {numero ? (
-        <>
-          <p>Ya reservamos el stock. Mandanos el pedido por WhatsApp para coordinar el pago y la entrega.</p>
-          <a
-            className="boton boton--grande boton--whatsapp"
-            href={urlWhatsapp(numero, pedido.mensaje)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <WhatsappLogoIcon size={24} weight="fill" />
-            Enviar pedido por WhatsApp
-          </a>
-        </>
-      ) : (
-        <p>Ya reservamos el stock. Guardá el número: te vamos a escribir al teléfono que dejaste.</p>
-      )}
-      {pedido.envio?.id === 'uber' && <PedirUber pedido={pedido} destino={destino} />}
-      {tienda.pagos && <p className="nota">Formas de pago: {tienda.pagos}</p>}
-      <Link to={a()}>Seguir mirando</Link>
-    </main>
-  )
-}
+import { recordarPedido } from './pedidoReciente'
 
 export default function Finalizar() {
   const { tienda, a } = useTienda()
@@ -81,7 +22,10 @@ export default function Finalizar() {
   const [guardados, setGuardados] = useState(undefined)
   const [estado, setEstado] = useState({ ocupado: false, error: '', pedido: null, destino: '' })
   const [faltaEnvio, setFaltaEnvio] = useState(false)
+  const [quiereOnline, setQuiereOnline] = useState(true)
   const elegida = envio.activo ? envio.elegida : null
+  const conMercadoPago = cobraOnline(tienda)
+  const online = conMercadoPago && quiereOnline
 
   const uid = user?.uid
   useEffect(() => {
@@ -95,6 +39,9 @@ export default function Finalizar() {
     }
   }, [uid, loading])
 
+  if (estado.pedido?.online) {
+    return <Navigate to={a(`/pedido/${estado.pedido.id}`)} replace state={{ pagar: true }} />
+  }
   if (estado.pedido) return <Gracias pedido={estado.pedido} destino={estado.destino} />
   if (lines.length === 0) return <Navigate to={a('/carrito')} replace />
   if (!loading && !user && tienda.compra.cuenta === 'obligatoria') {
@@ -115,12 +62,14 @@ export default function Finalizar() {
         tiendaId: tienda.id,
         comprador,
         items: lines.map(({ id, quantity, selection }) => ({ id, quantity, selection })),
+        ...(online && { pago: POR_MERCADOPAGO }),
         ...(elegida && {
           envio: { id: elegida.id, cp: envio.cp, precio: elegida.precio, expira: elegida.expira, firma: elegida.firma },
         }),
       })
-      clear()
       const destino = [comprador.address, comprador.city].filter(Boolean).join(', ')
+      if (pedido.online) recordarPedido(tienda.id, { ...pedido, destino })
+      clear()
       setEstado({ ocupado: false, error: '', pedido, destino })
     } catch (e) {
       const mensaje = mensajeDeError(e)
@@ -169,12 +118,14 @@ export default function Finalizar() {
               iniciales={guardados}
               retiro={envio.activo ? null : tienda.direccion}
               sinDireccion={sinDireccion}
-              textoBoton="Confirmar pedido"
-              textoOcupado="Confirmando…"
+              textoBoton={online ? 'Ir a pagar' : 'Confirmar pedido'}
+              textoOcupado={online ? 'Preparando el pago…' : 'Confirmando…'}
               onEnviar={confirmar}
               ocupado={estado.ocupado}
               error={estado.error}
-            />
+            >
+              {conMercadoPago && <ElegirPago online={quiereOnline} onCambiar={setQuiereOnline} />}
+            </FormularioEntrega>
           )}
         </section>
         <Resumen subtotal={subtotal} discount={discount} totalPrice={totalPrice} envio={elegida}>

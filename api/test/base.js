@@ -47,6 +47,7 @@ export function preparar({
   claveMaestra = '',
   transportistas = null,
   webpush = null,
+  mercadopago = null,
   ahora,
 } = {}) {
   const db = crearMemoria({
@@ -106,6 +107,7 @@ export function preparar({
     esClaveMaestra: async (clave) => Boolean(claveMaestra) && clave === claveMaestra,
     transportistas,
     firmar: async (texto) => `firma:${texto}`,
+    mercadopago,
     notificar: push?.notificar,
     ...(ahora ? { ahora } : {}),
   })

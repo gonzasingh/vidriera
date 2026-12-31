@@ -2,6 +2,7 @@ import { HandbagIcon, TrashIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../contexto/Carrito'
 import { useTienda } from '../contexto/Tienda'
+import { cobraOnline } from '../../../compartido/pagos.js'
 import { formatearPrecio } from '../../../compartido/precios.js'
 import CalcularEnvio, { precioDeEnvio } from './CalcularEnvio'
 import Contador from './Contador'
@@ -50,7 +51,7 @@ export function Resumen({ subtotal, discount, totalPrice, envio = null, calculad
 }
 
 export default function PaginaCarrito() {
-  const { a } = useTienda()
+  const { tienda, a } = useTienda()
   const { lines, subtotal, discount, totalPrice, getQuantity, cambiarCantidad, removeItem, clear, envio } = useCart()
 
   if (lines.length === 0) {
@@ -123,7 +124,11 @@ export default function PaginaCarrito() {
             Finalizar compra
           </Link>
           <p className="nota">
-            {envio.activo ? 'El pago se coordina por WhatsApp.' : 'El envío y el pago se coordinan por WhatsApp.'}
+            {cobraOnline(tienda)
+              ? `Pagás con Mercado Pago o coordinás ${envio.activo ? '' : 'el envío y el pago '}por WhatsApp.`
+              : envio.activo
+                ? 'El pago se coordina por WhatsApp.'
+                : 'El envío y el pago se coordinan por WhatsApp.'}
           </p>
         </Resumen>
       </div>

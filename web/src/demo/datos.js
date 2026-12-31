@@ -416,6 +416,7 @@ const ALGARROBO = {
       oca: { conectado: false, activo: false, sucursal: false },
     },
   },
+  mercadopago: { conectado: true, activo: true, falla: false, desde: 0 },
 }
 
 const CATEGORIAS = categoriasDe('indumentaria').map((c) =>
@@ -448,6 +449,7 @@ export function datosIniciales(ahora = Date.now()) {
       initial: { efectivo: 35000, cuenta: 120000 },
       counted: { efectivo: null, cuenta: null },
     },
+    [`${base}/config/mercadopago`]: { cuenta: 'ALGARROBO.EJEMPLO', prueba: false, conPermiso: false },
     [`${base}/config/agente`]: {
       activo: true,
       nombre: 'Jacinta',
@@ -462,6 +464,7 @@ export function datosIniciales(ahora = Date.now()) {
       seguimiento: { activo: true, horas: 24, maximo: 2 },
     },
     [`${base}/privado/gemini`]: { clave: 'demo' },
+    [`${base}/privado/mercadopago`]: { credencial: JSON.stringify({ token: 'demo' }) },
     [`${base}/privado/envios`]: {
       andreani: JSON.stringify({ usuario: 'demo', clave: 'demo', cliente: '0000', contratoDomicilio: '0000' }),
       correo: JSON.stringify({ usuario: 'demo', clave: 'demo', customerId: '0000' }),

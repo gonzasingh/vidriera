@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexto/Sesion'
-import { MEDIOS_DE_PAGO } from './constantes'
+import { MEDIOS_DE_COBRO } from './constantes'
 import { agregarCobro, cancelarVenta, confirmarPedido } from '../servicios/ventas'
 import { useTienda } from '../contexto/Tienda'
 import { guardarTienda } from '../servicios/tienda'
 import { claveSemana, formatearFecha, formatearHora, rangoSemana } from '../utiles/fechas'
 import { urlUber } from '../../../compartido/envios.js'
+import { estadoOnline } from '../../../compartido/pagos.js'
 import { formatearPrecio } from '../../../compartido/precios.js'
 import { cobrado, estadoCobro, origenDe, resumenItems, saldo } from '../utiles/ventas'
 import { esNumeroWhatsapp, limpiarNumero, mostrarNumero, urlWhatsapp } from '../utiles/whatsapp'
@@ -318,6 +319,25 @@ function EnvioDelPedido({ venta }) {
   )
 }
 
+const ESTADOS_ONLINE = {
+  aprobado: ['ok', 'Pagado con Mercado Pago'],
+  'en-proceso': ['parcial', 'Pago en proceso en Mercado Pago'],
+  pendiente: ['apagado', 'Eligió Mercado Pago, todavía no pagó'],
+  rechazado: ['error', 'Mercado Pago rechazó el pago'],
+  devuelto: ['apagado', 'Pago devuelto en Mercado Pago'],
+}
+
+function PagoOnline({ venta }) {
+  const estado = estadoOnline(venta)
+  if (!estado) return null
+  const [tono, texto] = ESTADOS_ONLINE[estado]
+  return (
+    <div>
+      <Etiqueta tono={tono}>{texto}</Etiqueta>
+    </div>
+  )
+}
+
 function PedidoPendiente({ venta, senalado, onEditar }) {
   const { user } = useAuth()
   const { ocupado, error, ejecutar } = useAccion()
@@ -332,10 +352,12 @@ function PedidoPendiente({ venta, senalado, onEditar }) {
   }, [senalado])
 
   const comprador = venta.buyer ?? {}
+  const debe = Math.max(0, saldo(venta))
+  const pagoOnline = (venta.payments ?? []).some((p) => p.mp)
 
   const confirmar = (evento) => {
     evento.preventDefault()
-    ejecutar(() => confirmarPedido(venta.id, { cobro: cobroDe(cobro, venta.total), por: user.nombre }))
+    ejecutar(() => confirmarPedido(venta.id, { cobro: cobroDe(cobro, debe), por: user.nombre }))
   }
 
   return (
@@ -370,10 +392,11 @@ function PedidoPendiente({ venta, senalado, onEditar }) {
         {comprador.notes && <span className="pedido__notas">“{comprador.notes}”</span>}
       </p>
       <EnvioDelPedido venta={venta} />
+      <PagoOnline venta={venta} />
 
       {accion === 'confirmar' ? (
         <form className="pedido__confirmar" onSubmit={confirmar}>
-          <ElegirCobro valor={cobro} onChange={setCobro} total={venta.total} idBase={`pedido-${venta.id}`} />
+          <ElegirCobro valor={cobro} onChange={setCobro} total={debe} idBase={`pedido-${venta.id}`} />
           <div className="acciones">
             <button type="button" className="btn btn--suave btn--chico" onClick={() => setAccion(null)}>
               Volver
@@ -393,13 +416,19 @@ function PedidoPendiente({ venta, senalado, onEditar }) {
           <p>
             <b>¿Cancelar el pedido de {comprador.name}?</b> Las unidades vuelven al stock y el pedido queda en el
             registro como cancelado.
+            {pagoOnline && ' Ya está pagado: la plata la devolvés desde tu cuenta de Mercado Pago.'}
           </p>
         </Confirmar>
       ) : (
         <div className="acciones">
-          <button type="button" className="btn btn--chico" onClick={() => setAccion('confirmar')}>
+          <button
+            type="button"
+            className="btn btn--chico"
+            disabled={ocupado}
+            onClick={(e) => (debe > 0 ? setAccion('confirmar') : confirmar(e))}
+          >
             <Icono nombre="check" />
-            Confirmar venta
+            {ocupado ? 'Confirmando…' : 'Confirmar venta'}
           </button>
           <button type="button" className="btn btn--suave btn--chico" onClick={onEditar}>
             <Icono nombre="lapiz" />
@@ -431,6 +460,7 @@ function VentaFila({ venta, onEditar }) {
   const [tono, texto] = ESTADOS_COBRO[estado]
   const debe = saldo(venta)
   const pagado = cobrado(venta)
+  const tieneQueDevolver = estado === 'cancelada' && (venta.payments ?? []).some((p) => p.mp)
   const avance = venta.total > 0 ? Math.min(1, pagado / venta.total) : 0
 
   const cobrar = async (evento) => {
@@ -463,7 +493,9 @@ function VentaFila({ venta, onEditar }) {
         </span>
       </div>
 
-      <Etiqueta tono={tono}>{texto}</Etiqueta>
+      <Etiqueta tono={tieneQueDevolver ? 'error' : tono}>
+        {tieneQueDevolver ? 'Cancelada, falta devolver el pago' : texto}
+      </Etiqueta>
 
       <div className="venta__acciones">
         {debe > 0 && estado !== 'cancelada' && !cobrando && (
@@ -500,7 +532,7 @@ function VentaFila({ venta, onEditar }) {
           </Campo>
           <Campo etiqueta="Medio">
             <select value={medio} onChange={(e) => setMedio(e.target.value)}>
-              {Object.entries(MEDIOS_DE_PAGO).map(([id, nombre]) => (
+              {Object.entries(MEDIOS_DE_COBRO).map(([id, nombre]) => (
                 <option key={id} value={id}>
                   {nombre}
                 </option>

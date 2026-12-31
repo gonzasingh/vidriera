@@ -4,7 +4,7 @@ import { telefonoLegible } from './telefono.js'
 export const STOCK_BAJO = 5
 
 export const AJUSTES = { pedidos: true, chats: true, stock: true }
-export const AJUSTE_DE = { pedido: 'pedidos', chat: 'chats', stock: 'stock' }
+export const AJUSTE_DE = { pedido: 'pedidos', pago: 'pedidos', chat: 'chats', stock: 'stock' }
 
 const recortar = (texto, max) => {
   const limpio = String(texto ?? '')
@@ -25,9 +25,24 @@ export const novedadDePedido = (id, venta) => ({
   chat: venta.source === 'whatsapp',
 })
 
+export const novedadDePago = (id, venta, monto) => ({
+  tipo: 'pago',
+  id,
+  nombre: venta.buyer?.name ?? '',
+  monto,
+  cancelado: venta.status === 'cancelada',
+})
+
 const textoDePedido = ({ nombre, total, items, chat }) => ({
   titulo: `${recortar(nombre, 60) || 'Un cliente'} ${chat ? 'cerró un pedido por WhatsApp' : 'hizo un pedido'}`,
   detalle: recortar(`${formatearPrecio(total)}. ${items.map((i) => `${i.quantity} × ${i.name}`).join(', ')}`, 140),
+})
+
+const textoDePago = ({ id, nombre, monto, cancelado }) => ({
+  titulo: cancelado ? 'Pagaron un pedido cancelado' : `${recortar(nombre, 60) || 'Un cliente'} pagó con Mercado Pago`,
+  detalle: cancelado
+    ? `${formatearPrecio(monto)} por el pedido ${id}. Devolvé la plata desde tu cuenta de Mercado Pago.`
+    : `${formatearPrecio(monto)} por el pedido ${id}.`,
 })
 
 const textoDeChat = ({ nombre, telefono, texto, motivo, nuevo }) => {
@@ -54,6 +69,7 @@ const textoDeStock = ({ productos }) => {
 
 const TEXTOS = {
   pedido: textoDePedido,
+  pago: textoDePago,
   chat: textoDeChat,
   stock: textoDeStock,
   prueba: () => ({ titulo: 'Los avisos funcionan', detalle: 'Así te va a llegar cada pedido y cada chat.' }),
@@ -63,7 +79,7 @@ export const textoDeNovedad = (novedad) => TEXTOS[novedad.tipo](novedad)
 
 export const rutaDeNovedad = (tiendaId, { tipo, id, telefono }) => {
   const panel = `/${tiendaId}/panel`
-  if (tipo === 'pedido') return `${panel}/ventas?pedido=${id}`
+  if (tipo === 'pedido' || tipo === 'pago') return `${panel}/ventas?pedido=${id}`
   if (tipo === 'chat') return `${panel}/oportunidades?chat=${telefono}`
   return tipo === 'stock' ? `${panel}/stock` : panel
 }

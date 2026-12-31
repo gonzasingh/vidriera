@@ -19,6 +19,7 @@ const Portada = perezoso(tienda, 'Portada')
 const Detalle = perezoso(tienda, 'Detalle')
 const PaginaCarrito = perezoso(tienda, 'PaginaCarrito')
 const Finalizar = perezoso(tienda, 'Finalizar')
+const Pedido = perezoso(tienda, 'Pedido')
 const Ingreso = perezoso(tienda, 'Ingreso')
 const DatosEnvio = perezoso(tienda, 'DatosEnvio')
 const CambiarClave = perezoso(tienda, 'CambiarClave')
@@ -56,6 +57,7 @@ export default function App() {
               <Route path="producto/:id" element={<Detalle />} />
               <Route path="carrito" element={<PaginaCarrito />} />
               <Route path="finalizar" element={<Finalizar />} />
+              <Route path="pedido/:id" element={<Pedido />} />
               <Route path="ingresar" element={<Ingreso />} />
               <Route path="registro" element={<Ingreso registro />} />
               <Route path="cuenta/envio" element={<DatosEnvio />} />

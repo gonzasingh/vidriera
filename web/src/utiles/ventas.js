@@ -1,11 +1,9 @@
+import { cobrado, saldo } from '../../../compartido/pagos.js'
 import { calcularPrecios } from '../../../compartido/precios.js'
 
+export { cobrado, saldo }
+
 const redondear = (n) => Math.round(n * 100) / 100
-
-export const cobrado = (venta) =>
-  redondear((venta.payments ?? []).reduce((suma, pago) => suma + (Number(pago.amount) || 0), 0))
-
-export const saldo = (venta) => redondear((venta.total ?? 0) - cobrado(venta))
 
 export const estadoCobro = (venta) => {
   if (venta.status === 'cancelada') return 'cancelada'

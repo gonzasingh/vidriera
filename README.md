@@ -88,6 +88,7 @@ Lo que carga el cliente:
 | Categorías | Menú de la tienda |
 | Apariencia | Logo, cuatro colores y estilo: Material 3 Expressive, Liquid Glass o Neumorphism. Las tiendas nuevas arrancan con Liquid Glass |
 | Mi tienda | WhatsApp, dirección, horarios, envíos, pagos y si se compra con cuenta |
+| Cobros | Mercado Pago en el carrito, con la cuenta de cada tienda |
 | Agente | Gemini, WhatsApp y cómo atiende (Pro) |
 
 **Pausar** deja de mostrar la tienda y no borra nada. **Eliminar** no se puede deshacer.
@@ -106,9 +107,29 @@ Para Andreani alcanza una cuenta gratuita de andreani.com: en [Integraciones](ht
 
 Si ninguna empresa responde, queda «Envío a coordinar». Las cotizaciones se guardan 6 horas en memoria y el precio que ve el comprador va firmado con `CLAVE_CIFRADO`: el pedido lo vuelve a comprobar, así nadie puede cambiarlo. El envío elegido sale en el mensaje de WhatsApp y suma al total.
 
+## Cobros con Mercado Pago
+
+Cada tienda conecta su cuenta en **Panel › Cobros** y la plata entra directo ahí. Encendido, al finalizar la compra se elige entre pagar con Mercado Pago o coordinar por WhatsApp. Se apaga en el mismo lugar.
+
+Hay dos formas de conectar:
+
+- **Con un botón.** El cliente entra a Mercado Pago y acepta. Hace falta una aplicación tuya, una sola para todas las tiendas:
+  1. En [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app) creá una aplicación con Checkout Pro.
+  2. En los detalles de la aplicación, poné `https://tu-dominio/api/mercadopago` como URL de redireccionamiento y dejá PKCE apagado.
+  3. En Credenciales de producción, copiá el Client ID y el Client Secret a `MP_CLIENT_ID` y `MP_CLIENT_SECRET` en Vercel. Después, Redeploy.
+- **Con un Access Token.** El cliente crea su propia aplicación y pega el token de producción. Anda sin cargar ninguna variable.
+
+La credencial se guarda cifrada con `CLAVE_CIFRADO` en `tiendas/{id}/privado/mercadopago`. La del botón vence a los 180 días y se renueva sola cuando falta un mes: lo hace la tarea de cada hora, que necesita `CRON_SECRET`, o el primer pago que llegue antes.
+
+El pedido se crea antes de pagar, con el stock reservado. Cuando el pago se acredita queda anotado en Ventas y en Caja, y el pedido sigue en «Por confirmar» hasta que la tienda lo confirme. No hay que configurar webhooks: cada link le dice a Mercado Pago a dónde avisar, y el pago se vuelve a consultar en su API antes de anotarlo. Las devoluciones se hacen desde Mercado Pago y se descuentan solas.
+
+Con una cuenta de prueba Mercado Pago no manda avisos: el pago se anota cuando el comprador vuelve a la tienda.
+
+Usa la API de Preferences. Mercado Pago recomienda Orders para integraciones nuevas, pero ahí los avisos se configuran a mano en cada aplicación. Si hay que cambiar, está todo en `api/mercadopago.js`.
+
 ## Avisos
 
-Cada persona los prende en su panel, en la campana. Llegan por pedidos, por chats nuevos o que esperan a una persona, y cuando un pedido deja un producto sin stock o con 5 unidades o menos. Se eligen por dispositivo.
+Cada persona los prende en su panel, en la campana. Llegan por pedidos, por pagos online, por chats nuevos o que esperan a una persona, y cuando un pedido deja un producto sin stock o con 5 unidades o menos. Se eligen por dispositivo.
 
 - En Android y en la compu llegan aunque el panel esté cerrado. En iPhone y iPad hay que instalarlo primero desde Safari: Compartir › Agregar a inicio.
 - Con el panel abierto salen adentro, sin repetirse en el celular.

@@ -80,6 +80,13 @@ export const guardarIcono = (icono) => llamar('guardarIcono')({ tiendaId: idTien
 export const conectarTransportista = llamar('conectarTransportista')
 export const desconectarTransportista = llamar('desconectarTransportista')
 
+export const enlaceMercadoPago = llamar('enlaceMercadoPago')
+export const conectarMercadoPago = llamar('conectarMercadoPago')
+export const guardarCobros = llamar('guardarCobros')
+export const desconectarMercadoPago = llamar('desconectarMercadoPago')
+export const pagarPedido = llamar('pagarPedido')
+export const estadoDePago = llamar('estadoDePago')
+
 export const claveDeAvisos = llamar('claveDeAvisos')
 export const guardarDispositivo = llamar('guardarDispositivo')
 export const quitarDispositivo = llamar('quitarDispositivo')

@@ -2,6 +2,7 @@ import { FieldValue, Timestamp, crearCuentas, crearMemoria } from '../../../comp
 import { crearOperaciones } from '../../../compartido/operaciones.js'
 import { correoDe } from '../../../compartido/tienda.js'
 import { CUENTAS, datosIniciales } from '../demo/datos.js'
+import { mercadopagoSimulado } from '../demo/mercadopago.js'
 import { modeloSimulado } from '../demo/modelo.js'
 import { transportistasSimulados } from '../demo/transportistas.js'
 
@@ -23,6 +24,7 @@ const { operaciones } = crearOperaciones({
   modelo: modeloSimulado,
   comprobarClave: async () => ['gemini-3.8-flash', 'gemini-3.5-flash-lite'],
   transportistas: transportistasSimulados,
+  mercadopago: mercadopagoSimulado,
 })
 
 let sesion = null

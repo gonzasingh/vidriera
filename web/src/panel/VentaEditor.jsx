@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useAuth } from '../contexto/Sesion'
-import { MEDIOS_DE_PAGO } from './constantes'
+import { MEDIOS_DE_COBRO } from './constantes'
 import { actualizarVenta, eliminarVenta, registrarVenta } from '../servicios/ventas'
 import { aInputFecha, desdeInputFecha, formatearFecha, formatearHora } from '../utiles/fechas'
 import { formatearPrecio } from '../../../compartido/precios.js'
@@ -34,9 +34,17 @@ function FormularioVenta({ venta }) {
     (venta.payments ?? []).map((p) => ({ ...p, amount: String(p.amount), clave: siguiente.current++ })),
   )
 
-  const calculo = recalcularItems(lineas, pack)
+  const envio = venta.shipping?.precio ?? 0
+  const productosYPrecio = recalcularItems(lineas, pack)
+  const calculo = { ...productosYPrecio, total: productosYPrecio.total + envio }
   const pagosValidos = pagos
-    .map((p) => ({ amount: Number(p.amount) || 0, method: p.method, at: p.at ?? null, by: p.by ?? '' }))
+    .map((p) => ({
+      amount: Number(p.amount) || 0,
+      method: p.method,
+      at: p.at ?? null,
+      by: p.by ?? '',
+      ...(p.mp && { mp: p.mp }),
+    }))
     .filter((p) => p.amount > 0)
   const borrador = { ...venta, status, ...calculo, payments: pagosValidos }
   const pagado = cobrado(borrador)
@@ -106,6 +114,12 @@ function FormularioVenta({ venta }) {
             {[comprador.address, comprador.city].filter(Boolean).join(', ')}
             {comprador.phone && ` · Tel. ${comprador.phone}`}
           </p>
+          {venta.shipping && (
+            <p>
+              {venta.shipping.nombre}
+              {envio > 0 && `: ${formatearPrecio(envio)}`}
+            </p>
+          )}
           {comprador.notes && <p>Notas: {comprador.notes}</p>}
           {venta.userEmail && <p>{venta.userEmail}</p>}
         </div>
@@ -153,7 +167,7 @@ function FormularioVenta({ venta }) {
               </Campo>
               <Campo etiqueta="Medio">
                 <select value={p.method} onChange={cambiarPago(p.clave, 'method')}>
-                  {Object.entries(MEDIOS_DE_PAGO).map(([id, nombre]) => (
+                  {Object.entries(MEDIOS_DE_COBRO).map(([id, nombre]) => (
                     <option key={id} value={id}>
                       {nombre}
                     </option>
@@ -180,7 +194,7 @@ function FormularioVenta({ venta }) {
 
       <div className="balance">
         <div>
-          <span className="balance__rotulo">Total</span>
+          <span className="balance__rotulo">{envio > 0 ? 'Total con envío' : 'Total'}</span>
           <b>{formatearPrecio(calculo.total)}</b>
         </div>
         <div>

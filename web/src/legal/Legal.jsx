@@ -6,7 +6,7 @@ import { DIAS_PRUEBA } from '../../../compartido/planes.js'
 import { linkWhatsApp } from '../../../compartido/telefono.js'
 import './legal.css'
 
-const ACTUALIZADO = '17 de diciembre de 2026'
+const ACTUALIZADO = '30 de diciembre de 2026'
 
 function Contacto() {
   if (CONTACTO.email) return <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>
@@ -63,7 +63,8 @@ const DOCUMENTOS = {
         <ul key="a">
           <li>
             La compraventa es entre vos y tu cliente. {MARCA} no cobra, no guarda datos de tarjetas ni interviene en el
-            pago o el envío.
+            pago o el envío. Si conectás Mercado Pago, el pago se hace en su sitio y la plata va directo a tu cuenta,
+            con las condiciones y la comisión que tengas con ellos.
           </li>
           <li>
             Sos responsable por los productos, la facturación, los cambios y las obligaciones de defensa del consumidor.
@@ -142,6 +143,10 @@ const DOCUMENTOS = {
             productos.
           </li>
           <li>Los mensajes pasan por WhatsApp, de Meta.</li>
+          <li>
+            Si elegís pagar con Mercado Pago, le mandamos tu nombre, tu email si tenés cuenta y el detalle del pedido.
+            Los datos de la tarjeta los cargás en su sitio y no pasan por acá.
+          </li>
           <li>Estos proveedores pueden guardar datos fuera de Argentina.</li>
         </ul>,
       ],

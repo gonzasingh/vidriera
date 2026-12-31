@@ -130,7 +130,10 @@ export function crearPedidos({ db, FieldValue, fallar, azar, notificar = async (
     return { items: aItems(lines), subtotal, discount, total: totalPrice }
   }
 
-  async function crear(tienda, { items: entrada, comprador, usuario = null, origen = 'web', envio = null }) {
+  async function crear(
+    tienda,
+    { items: entrada, comprador, usuario = null, origen = 'web', envio = null, online = false },
+  ) {
     if (tienda.activo === false) throw fallar('failed-precondition', 'Esta tienda no está tomando pedidos')
     const items = leerItems(entrada)
     const buyer = {
@@ -166,6 +169,7 @@ export function crearPedidos({ db, FieldValue, fallar, azar, notificar = async (
         discount,
         total: totalPrice + (envio?.precio ?? 0),
         ...(envio ? { shipping: envio } : {}),
+        ...(online ? { mercadopago: { elegido: true } } : {}),
         date: FieldValue.serverTimestamp(),
       }
       Object.entries(unidades).forEach(([id, cantidad]) =>
@@ -194,6 +198,7 @@ export function crearPedidos({ db, FieldValue, fallar, azar, notificar = async (
       discount: orden.discount,
       total: orden.total,
       envio,
+      online,
       mensaje: mensajePedido({
         tienda,
         id: referencia.id,

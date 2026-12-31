@@ -155,6 +155,7 @@
     .link-tienda,
     .estilo__caja,
     .transportista,
+    .conexion-mp,
     .encendido,
     .banner-fila,
     .categoria-fila,
@@ -175,7 +176,8 @@
   box-shadow: var(--sombra-tarjeta);
 }
 
-.panel :is(.cifra, .whatsapp, .tabla-marco, .saldo, .desplegable, .transportista, .encendido, .link-tienda) {
+.panel
+  :is(.cifra, .whatsapp, .tabla-marco, .saldo, .desplegable, .transportista, .conexion-mp, .encendido, .link-tienda) {
   border-radius: 26px;
 }
 

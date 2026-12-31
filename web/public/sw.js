@@ -11,6 +11,7 @@ const ACCIONES = {
     { action: 'ver', title: 'Ver pedido' },
     { action: 'whatsapp', title: 'Escribirle' },
   ],
+  pago: [{ action: 'ver', title: 'Ver pedido' }],
   chat: [{ action: 'ver', title: 'Contestar' }],
   stock: [{ action: 'ver', title: 'Ver stock' }],
 }

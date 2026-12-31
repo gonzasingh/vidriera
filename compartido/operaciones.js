@@ -1,6 +1,8 @@
 import { crearAgente } from './agente.js'
 import { crearPedidos } from './pedidos.js'
 import { crearOperacionesEnvio } from './operacionesEnvio.js'
+import { crearOperacionesPago } from './operacionesPago.js'
+import { POR_MERCADOPAGO, cobraOnline } from './pagos.js'
 import { MODELO_BASE, verificarClave } from './gemini.js'
 import { PLANES, PLANES_VALIDOS, permite } from './planes.js'
 import { normalizarTelefono } from './telefono.js'
@@ -43,6 +45,8 @@ export function crearOperaciones({
   transportistas = null,
   firmar = async (texto) => texto,
   anotarEnvio = () => {},
+  mercadopago = null,
+  anotarPago = () => {},
   notificar,
   ahora = Date.now,
 }) {
@@ -113,6 +117,20 @@ export function crearOperaciones({
     anotar: anotarEnvio,
   })
 
+  const pagos = crearOperacionesPago({
+    db,
+    FieldValue,
+    fallar,
+    cofre,
+    mercadopago,
+    direccion,
+    ahora,
+    leerTienda,
+    exigirEquipo,
+    notificar,
+    anotar: anotarPago,
+  })
+
   const accesoDe = (d) => {
     const usuario = String(d.usuario ?? '')
       .trim()
@@ -169,7 +187,10 @@ export function crearOperaciones({
   return {
     agente,
     pedidos,
+    pagos: { recibirAviso: pagos.recibirAviso, renovarConexiones: pagos.renovarConexiones },
     operaciones: {
+      ...pagos.operaciones,
+
       async prepararMaestra(d, quien) {
         const clave = String(d.clave ?? '')
         if (clave.length < CLAVE_MINIMA || clave.length > 100 || !(await esClaveMaestra(clave))) return { ok: false }
@@ -260,7 +281,8 @@ export function crearOperaciones({
           throw fallar('unauthenticated', 'Iniciá sesión para finalizar la compra')
         }
         const envio = await envios.verificarEnvio(tienda, d.envio, d.items)
-        return pedidos.crear(tienda, { items: d.items, comprador: d.comprador, usuario: quien, envio })
+        const online = d.pago === POR_MERCADOPAGO && cobraOnline(tienda)
+        return pedidos.crear(tienda, { items: d.items, comprador: d.comprador, usuario: quien, envio, online })
       },
 
       async guardarIcono(d, quien) {

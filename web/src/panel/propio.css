@@ -1353,3 +1353,43 @@
 .aviso p + p {
   margin-top: 6px;
 }
+
+.conexion-mp {
+  display: grid;
+  gap: 14px;
+  margin-top: 1rem;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--blanco);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.conexion-mp__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.conexion-mp__cabeza h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.conexion-mp__token {
+  display: grid;
+  gap: 14px;
+}
+
+.pasos,
+.como-llega {
+  display: grid;
+  gap: 8px;
+  max-width: 62ch;
+  line-height: 1.45;
+}
+
+.pasos {
+  padding-left: 1.3em;
+}
