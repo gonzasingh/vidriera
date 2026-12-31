@@ -144,8 +144,8 @@ const DOCUMENTOS = {
           </li>
           <li>Los mensajes pasan por WhatsApp, de Meta.</li>
           <li>
-            Si elegís pagar con Mercado Pago, le mandamos tu nombre, tu email si tenés cuenta y el detalle del pedido.
-            Los datos de la tarjeta los cargás en su sitio y no pasan por acá.
+            Si elegís pagar con Mercado Pago, le mandamos tu nombre, tu email y el detalle del pedido. Los datos de la
+            tarjeta los cargás en su sitio y no pasan por acá.
           </li>
           <li>Estos proveedores pueden guardar datos fuera de Argentina.</li>
         </ul>,

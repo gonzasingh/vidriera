@@ -2,7 +2,7 @@ const API = 'https://api.mercadopago.com'
 const PERMISO = 'https://auth.mercadopago.com/authorization'
 const ESPERA = 12000
 
-const enFormato = (ms) => new Date(ms).toISOString().replace('Z', '+00:00')
+const enPesos = (monto) => monto.toFixed(2)
 const esHttps = (url) => String(url ?? '').startsWith('https://')
 
 const mensajeDe = (estado) => {
@@ -12,7 +12,7 @@ const mensajeDe = (estado) => {
 }
 
 export function crearMercadoPago({ clientId = '', clientSecret = '', pedir = fetch, ahora = Date.now } = {}) {
-  async function llamar(ruta, { token, cuerpo } = {}) {
+  async function llamar(ruta, { token, cuerpo, clave } = {}) {
     let r
     try {
       r = await pedir(`${API}${ruta}`, {
@@ -21,6 +21,7 @@ export function crearMercadoPago({ clientId = '', clientSecret = '', pedir = fet
           Accept: 'application/json',
           ...(token && { Authorization: `Bearer ${token}` }),
           ...(cuerpo && { 'Content-Type': 'application/json' }),
+          ...(clave && { 'X-Idempotency-Key': clave }),
         },
         ...(cuerpo && { body: JSON.stringify(cuerpo) }),
         signal: AbortSignal.timeout(ESPERA),
@@ -32,7 +33,7 @@ export function crearMercadoPago({ clientId = '', clientSecret = '', pedir = fet
     if (r.ok && datos) return datos
     throw Object.assign(new Error(mensajeDe(r.status)), {
       estado: r.status,
-      detalle: String(datos?.message ?? datos?.error ?? '').slice(0, 300),
+      detalle: JSON.stringify(datos?.errors ?? datos?.message ?? datos?.error ?? '').slice(0, 400),
     })
   }
 
@@ -69,48 +70,56 @@ export function crearMercadoPago({ clientId = '', clientSecret = '', pedir = fet
       }
     },
 
-    async crearLink(token, { referencia, items, comprador, vuelta, aviso, resumen, vence }) {
-      const r = await llamar('/checkout/preferences', {
+    async crearLink(token, { referencia, items, comprador, vuelta, resumen }) {
+      const [nombre, ...apellido] = comprador.nombre.split(' ')
+      const r = await llamar('/v1/orders', {
         token,
+        clave: crypto.randomUUID(),
         cuerpo: {
+          type: 'online',
+          processing_mode: 'manual',
+          external_reference: referencia,
+          total_amount: enPesos(items.reduce((suma, item) => suma + item.monto, 0)),
+          expiration_time: 'P1D',
+          payer: {
+            email: comprador.email,
+            first_name: nombre,
+            ...(apellido.length > 0 && { last_name: apellido.join(' ') }),
+          },
           items: items.map(({ titulo, monto }) => ({
             title: titulo.slice(0, 250),
             quantity: 1,
-            currency_id: 'ARS',
-            unit_price: monto,
+            unit_price: enPesos(monto),
           })),
-          external_reference: referencia,
-          payer: { name: comprador.nombre, ...(comprador.email && { email: comprador.email }) },
-          ...(resumen && { statement_descriptor: resumen }),
-          ...(esHttps(vuelta) && {
-            back_urls: { success: vuelta, pending: vuelta, failure: vuelta },
-            auto_return: 'approved',
-          }),
-          ...(esHttps(aviso) && { notification_url: aviso }),
-          expires: true,
-          expiration_date_to: enFormato(vence),
+          config: {
+            ...(resumen && { statement_descriptor: resumen }),
+            ...(esHttps(vuelta) && {
+              online: { success_url: vuelta, pending_url: vuelta, failure_url: vuelta, auto_return: 'approved' },
+            }),
+          },
         },
       })
-      if (!r.init_point) throw new Error('Mercado Pago no devolvió el link de pago')
-      return r.init_point
+      if (!r.id || !r.checkout_url) throw new Error('Mercado Pago no devolvió el link de pago')
+      return { id: String(r.id), url: r.checkout_url }
     },
 
-    async pago(token, id) {
+    async orden(token, id) {
       let r
       try {
-        r = await llamar(`/v1/payments/${id}`, { token })
+        r = await llamar(`/v1/orders/${id}`, { token })
       } catch (e) {
-        if (e.estado === 404) return null
+        if (e.estado === 403 || e.estado === 404) return null
         throw e
       }
+      const devoluciones = (r.transactions?.refunds ?? []).filter((d) => d.status === 'processed')
       return {
         id: String(r.id),
         estado: r.status,
         referencia: String(r.external_reference ?? ''),
-        moneda: r.currency_id,
-        monto: Number(r.transaction_amount) || 0,
-        devuelto: Number(r.transaction_amount_refunded) || 0,
-        cuando: Date.parse(r.date_approved ?? r.date_created) || ahora(),
+        moneda: r.currency,
+        monto: Number(r.total_amount) || 0,
+        devuelto: devoluciones.reduce((suma, d) => suma + (Number(d.amount) || 0), 0),
+        cuando: Date.parse(r.last_updated_date ?? r.created_date) || ahora(),
       }
     },
   }

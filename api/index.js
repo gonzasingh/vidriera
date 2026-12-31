@@ -174,7 +174,9 @@ app.get('/api/seguimientos', async (req, res) => {
       }
     }
   }
-  await pagos.renovarConexiones().catch((e) => console.error('mercadopago', e))
+  for (const tarea of [pagos.renovarConexiones, pagos.revisarAbiertas]) {
+    await tarea().catch((e) => console.error('mercadopago', e))
+  }
   res.json({ hechos })
 })
 
@@ -186,14 +188,14 @@ app.get('/api/mercadopago', (req, res) => {
   res.set('Cache-Control', 'no-store').redirect(`/${tiendaId}/panel/cobros?${datos}`)
 })
 
-app.post('/api/mercadopago/:tiendaId', express.json({ limit: '100kb' }), async (req, res) => {
-  const tipo = req.body?.type ?? req.query.type ?? req.query.topic
-  const id = req.body?.data?.id ?? req.query['data.id'] ?? req.query.id
+app.post('/api/mercadopago', express.json({ limit: '1mb' }), async (req, res) => {
+  const tipo = req.body?.type ?? req.query.type
+  const id = req.body?.data?.id ?? req.query['data.id']
   try {
-    if (tipo === 'payment') await pagos.recibirAviso(req.params.tiendaId, String(id ?? ''))
+    if (tipo === 'order') await pagos.recibirAviso(String(id ?? ''))
     res.sendStatus(200)
   } catch (e) {
-    console.error('mercadopago', req.params.tiendaId, e?.message)
+    console.error('mercadopago', id, e?.message)
     res.sendStatus(500)
   }
 })

@@ -1,12 +1,22 @@
 import { novedadDePago } from './novedades.js'
-import { anotarPago, cobraOnline, cobrado, estadoOnline, itemsACobrar, saldo } from './pagos.js'
+import {
+  anotarPago,
+  cobraOnline,
+  cobrado,
+  estadoOnline,
+  itemsACobrar,
+  puedeCambiar,
+  saldo,
+  sigueAbierta,
+} from './pagos.js'
 
 const PEDIDO = /^[A-Z0-9]{6}$/
-const PAGO = /^\d{1,20}$/
+const ORDEN = /^ORD[A-Z0-9]{10,60}$/
 const NONCE = /^[\w-]{16,64}$/
 const VIGENCIA_LINK = 24 * 3600000
 const MARGEN_LINK = 10 * 60000
 const RENOVAR_ANTES = 30 * 24 * 3600000
+const REVISAR_POR_VEZ = 50
 
 const enResumen = (nombre) =>
   String(nombre ?? '')
@@ -32,6 +42,7 @@ export function crearOperacionesPago({
   const tiendaRef = (id) => db.collection('tiendas').doc(id)
   const secretoRef = (id) => db.doc(`tiendas/${id}/privado/mercadopago`)
   const configRef = (id) => db.doc(`tiendas/${id}/config/mercadopago`)
+  const ordenRef = (id) => db.collection('ordenesMercadoPago').doc(id)
   const vuelta = `${direccion}/api/mercadopago`
 
   const exigirServicio = () => {
@@ -78,36 +89,54 @@ export function crearOperacionesPago({
     return { ref, venta: snap.data() }
   }
 
-  async function registrarPago(tienda, pagoId) {
-    const pago = await usar(tienda, (token) => mercadopago.pago(token, pagoId))
-    const [tiendaId, pedidoId] = pago?.referencia.split('_') ?? []
-    if (tiendaId !== tienda.id || !PEDIDO.test(pedidoId ?? '') || pago.moneda !== 'ARS') return
+  async function registrarOrden(tienda, ordenId) {
+    const orden = await usar(tienda, (token) => mercadopago.orden(token, ordenId))
+    const [tiendaId, pedidoId] = orden?.referencia.split('_') ?? []
+    if (tiendaId !== tienda.id || !PEDIDO.test(pedidoId ?? '') || orden.moneda !== 'ARS') {
+      return ordenRef(ordenId).update({ abierta: false })
+    }
     const ref = tiendaRef(tienda.id).collection('orders').doc(pedidoId)
     const novedad = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref)
       if (!snap.exists) return null
       const venta = snap.data()
-      const payments = anotarPago(venta.payments, pago)
+      const payments = anotarPago(venta.payments, orden)
       const entro = cobrado({ payments }) - cobrado(venta)
       tx.update(ref, {
         payments,
         mercadopago: {
           ...venta.mercadopago,
-          intentos: { ...venta.mercadopago?.intentos, [pago.id]: pago.estado },
+          ordenes: { ...venta.mercadopago?.ordenes, [orden.id]: orden.estado },
         },
       })
       return entro > 0 ? novedadDePago(pedidoId, venta, entro) : null
     })
+    if (!sigueAbierta(orden.estado)) await ordenRef(ordenId).update({ abierta: false })
     if (novedad) await notificar(tienda.id, [novedad])
   }
 
-  async function recibirAviso(tiendaId, pagoId) {
-    if (!mercadopago || !PAGO.test(pagoId)) return
+  async function revisarOrden(ordenId, { tiendaId }) {
     const tienda = await leerTienda(tiendaId).catch((e) => {
       if (e.codigo) return null
       throw e
     })
-    if (tienda?.mercadopago?.conectado) await registrarPago(tienda, pagoId)
+    if (tienda?.mercadopago?.conectado) await registrarOrden(tienda, ordenId)
+    else await ordenRef(ordenId).update({ abierta: false })
+  }
+
+  async function recibirAviso(id) {
+    const ordenId = id.toUpperCase()
+    if (!mercadopago || !ORDEN.test(ordenId)) return
+    const snap = await ordenRef(ordenId).get()
+    if (snap.exists) await revisarOrden(ordenId, snap.data())
+  }
+
+  async function revisarAbiertas() {
+    if (!mercadopago) return
+    const abiertas = await db.collection('ordenesMercadoPago').where('abierta', '==', true).limit(REVISAR_POR_VEZ).get()
+    for (const doc of abiertas.docs) {
+      await revisarOrden(doc.id, doc.data()).catch((e) => anotar(doc.data().tiendaId, e))
+    }
   }
 
   async function renovarConexiones() {
@@ -121,6 +150,7 @@ export function crearOperacionesPago({
   return {
     recibirAviso,
     renovarConexiones,
+    revisarAbiertas,
 
     operaciones: {
       async enlaceMercadoPago(d, quien) {
@@ -195,22 +225,21 @@ export function crearOperacionesPago({
         if (falta <= 0) throw fallar('failed-precondition', 'Este pedido ya está pagado')
 
         const { desde } = tienda.mercadopago
-        const link = venta.mercadopago?.link
-        if (link?.monto === falta && link.desde === desde && link.vence - ahora() > MARGEN_LINK) {
+        const { link, ordenes = {} } = venta.mercadopago ?? {}
+        const vigente = link && ordenes[link.orden] === 'created' && link.vence - ahora() > MARGEN_LINK
+        if (vigente && link.monto === falta && link.desde === desde) {
           return { url: link.url }
         }
         const vence = ahora() + VIGENCIA_LINK
-        let url
+        let orden
         try {
-          url = await usar(tienda, (token) =>
+          orden = await usar(tienda, (token) =>
             mercadopago.crearLink(token, {
               referencia: `${tienda.id}_${d.pedido}`,
               items: itemsACobrar(d.pedido, venta),
-              comprador: { nombre: venta.buyer?.name ?? '', email: venta.userEmail ?? '' },
+              comprador: { nombre: venta.buyer?.name ?? '', email: venta.buyer?.email || venta.userEmail || '' },
               vuelta: `${direccion}/${tienda.id}/pedido/${d.pedido}`,
-              aviso: `${direccion}/api/mercadopago/${tienda.id}`,
               resumen: enResumen(tienda.nombre),
-              vence,
             }),
           )
         } catch {
@@ -219,17 +248,27 @@ export function crearOperacionesPago({
             'No pudimos abrir Mercado Pago. Probá de nuevo o coordiná el pago por WhatsApp.',
           )
         }
-        await ref.update({ 'mercadopago.link': { url, monto: falta, vence, desde } })
-        return { url }
+        await ordenRef(orden.id).set({
+          tiendaId: tienda.id,
+          pedido: d.pedido,
+          abierta: true,
+          creada: FieldValue.serverTimestamp(),
+        })
+        await ref.update({
+          'mercadopago.link': { orden: orden.id, url: orden.url, monto: falta, vence, desde },
+          [`mercadopago.ordenes.${orden.id}`]: 'created',
+        })
+        return { url: orden.url }
       },
 
       async estadoDePago(d) {
         const tienda = await leerTienda(d.tiendaId)
-        const { ref } = await leerPedido(tienda, d.pedido)
-        if (PAGO.test(String(d.pago ?? '')) && mercadopago && tienda.mercadopago?.conectado) {
-          await registrarPago(tienda, String(d.pago)).catch(() => {})
+        const { ref, venta: antes } = await leerPedido(tienda, d.pedido)
+        const porRevisar = Object.entries(antes.mercadopago?.ordenes ?? {}).filter(([, estado]) => puedeCambiar(estado))
+        if (mercadopago && tienda.mercadopago?.conectado) {
+          for (const [ordenId] of porRevisar) await registrarOrden(tienda, ordenId).catch(() => {})
         }
-        const venta = (await ref.get()).data()
+        const venta = porRevisar.length > 0 ? (await ref.get()).data() : antes
         const falta = Math.max(0, saldo(venta))
         const estado = falta === 0 ? 'aprobado' : estadoOnline(venta)
         return {

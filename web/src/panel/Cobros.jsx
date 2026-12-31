@@ -49,8 +49,12 @@ function ConToken({ alTerminar }) {
           </a>{' '}
           con la cuenta donde querés recibir la plata.
         </li>
-        <li>Creá una aplicación con Checkout Pro, o abrí la que ya tengas.</li>
-        <li>En Credenciales de producción, copiá el Access Token y pegalo acá.</li>
+        <li>Creá una aplicación con Checkout Pro y la API de Orders, y activá producción.</li>
+        <li>
+          En Configuración de webhooks, Producción, poné <b>{`${window.location.origin}/api/mercadopago`}</b> y marcá
+          Order (Mercado Pago).
+        </li>
+        <li>En Credenciales, Producción, copiá el Access Token y pegalo acá.</li>
       </ol>
       <Campo etiqueta="Access Token" ayuda="Se guarda cifrado y no se vuelve a mostrar.">
         <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} autoFocus />
@@ -158,8 +162,8 @@ export default function Cobros() {
                 Los pagos entran en la cuenta <b>{cuenta.cuenta}</b>.{' '}
               </>
             )}
-            Se puede pagar con tarjeta, dinero en cuenta, Rapipago y Pago Fácil. Mercado Pago cobra su comisión por cada
-            venta.
+            Se puede pagar con tarjeta, dinero en cuenta, Rapipago y Pago Fácil. Mercado Pago te descuenta su comisión
+            de cada cobro: cuanto más tarde elegís recibir la plata, menos cobra.
           </p>
         )}
         {conectado && cuenta?.prueba && (
@@ -199,16 +203,16 @@ export default function Cobros() {
                 {conectado && !falla ? 'Cambiar de cuenta' : 'Conectar con Mercado Pago'}
               </a>
             )}
-            {enlace !== undefined && (
+            {enlace === null && (
               <button
                 type="button"
-                className={`btn btn--chico${enlace || (conectado && !falla) ? ' btn--suave' : ''}`}
+                className={`btn btn--chico${conectado && !falla ? ' btn--suave' : ''}`}
                 onClick={() => {
                   setError('')
                   setConToken(true)
                 }}
               >
-                {enlace ? 'Usar un Access Token' : conectado && !falla ? 'Cambiar de cuenta' : 'Conectar mi cuenta'}
+                {conectado && !falla ? 'Cambiar de cuenta' : 'Conectar mi cuenta'}
               </button>
             )}
             {conectado && (

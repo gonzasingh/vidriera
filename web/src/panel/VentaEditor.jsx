@@ -121,7 +121,7 @@ function FormularioVenta({ venta }) {
             </p>
           )}
           {comprador.notes && <p>Notas: {comprador.notes}</p>}
-          {venta.userEmail && <p>{venta.userEmail}</p>}
+          {(comprador.email || venta.userEmail) && <p>{comprador.email || venta.userEmail}</p>}
         </div>
       )}
 

@@ -14,6 +14,8 @@ import Gracias from './Gracias'
 import { Resumen } from './PaginaCarrito'
 import { recordarPedido } from './pedidoReciente'
 
+const ES_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export default function Finalizar() {
   const { tienda, a } = useTienda()
   const { user, loading } = useAuth()
@@ -23,9 +25,11 @@ export default function Finalizar() {
   const [estado, setEstado] = useState({ ocupado: false, error: '', pedido: null, destino: '' })
   const [faltaEnvio, setFaltaEnvio] = useState(false)
   const [quiereOnline, setQuiereOnline] = useState(true)
+  const [correo, setCorreo] = useState({ texto: null, error: '' })
   const elegida = envio.activo ? envio.elegida : null
   const conMercadoPago = cobraOnline(tienda)
   const online = conMercadoPago && quiereOnline
+  const email = correo.texto ?? user?.email ?? ''
 
   const uid = user?.uid
   useEffect(() => {
@@ -56,11 +60,14 @@ export default function Finalizar() {
       document.getElementById('entrega')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
     }
+    if (online && !ES_EMAIL.test(email.trim())) {
+      return setCorreo({ texto: email, error: 'Escribí un email válido, por ejemplo nombre@gmail.com.' })
+    }
     setEstado({ ocupado: true, error: '', pedido: null, destino: '' })
     try {
       const pedido = await crearPedido({
         tiendaId: tienda.id,
-        comprador,
+        comprador: online ? { ...comprador, email: email.trim() } : comprador,
         items: lines.map(({ id, quantity, selection }) => ({ id, quantity, selection })),
         ...(online && { pago: POR_MERCADOPAGO }),
         ...(elegida && {
@@ -124,7 +131,15 @@ export default function Finalizar() {
               ocupado={estado.ocupado}
               error={estado.error}
             >
-              {conMercadoPago && <ElegirPago online={quiereOnline} onCambiar={setQuiereOnline} />}
+              {conMercadoPago && (
+                <ElegirPago
+                  online={quiereOnline}
+                  onCambiar={setQuiereOnline}
+                  email={email}
+                  onEmail={(texto) => setCorreo({ texto, error: '' })}
+                  error={correo.error}
+                />
+              )}
             </FormularioEntrega>
           )}
         </section>

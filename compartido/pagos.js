@@ -12,20 +12,23 @@ export const cobraOnline = (tienda) => {
   return Boolean(conectado && activo && !falla)
 }
 
-const ACREDITADO = ['approved', 'in_mediation']
-const EN_PROCESO = ['pending', 'in_process', 'authorized']
+const EN_PROCESO = ['processing', 'action_required']
 const DEVUELTO = ['refunded', 'charged_back']
 
+export const sigueAbierta = (estado) => estado === 'created' || EN_PROCESO.includes(estado)
+
+export const puedeCambiar = (estado) => estado === 'failed' || sigueAbierta(estado)
+
 export const montoAcreditado = ({ estado, monto, devuelto = 0 }) =>
-  ACREDITADO.includes(estado) ? Math.max(0, redondear(monto - devuelto)) : 0
+  estado === 'processed' ? Math.max(0, redondear(monto - devuelto)) : 0
 
 export const estadoOnline = (venta) => {
   if (!venta?.mercadopago) return null
   if ((venta.payments ?? []).some((p) => p.mp)) return 'aprobado'
-  const intentos = Object.values(venta.mercadopago.intentos ?? {})
+  const intentos = Object.values(venta.mercadopago.ordenes ?? {})
   if (intentos.some((e) => EN_PROCESO.includes(e))) return 'en-proceso'
   if (intentos.some((e) => DEVUELTO.includes(e))) return 'devuelto'
-  return intentos.length > 0 ? 'rechazado' : 'pendiente'
+  return intentos.includes('failed') && !intentos.includes('created') ? 'rechazado' : 'pendiente'
 }
 
 export const anotarPago = (pagos = [], pago) => {

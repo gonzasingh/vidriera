@@ -142,6 +142,7 @@ export function crearPedidos({ db, FieldValue, fallar, azar, notificar = async (
       address: limpio(comprador?.address, 200),
       city: limpio(comprador?.city, 100),
       notes: limpio(comprador?.notes, 500),
+      ...(online ? { email: limpio(comprador?.email, 128) } : {}),
     }
     if (!buyer.name) throw fallar('invalid-argument', 'Falta tu nombre')
     const telefono = normalizarTelefono(buyer.phone) || buyer.phone.replace(/\D/g, '')

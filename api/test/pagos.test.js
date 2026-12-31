@@ -6,18 +6,24 @@ import { crearMercadoPago } from '../mercadopago.js'
 import { DUENIO, OTRO, preparar } from './base.js'
 
 const falla = (codigo) => (e) => e.codigo === codigo
-const COMPRADOR = { name: 'Lucía Vera', phone: '3834 55-1234', address: 'Rivadavia 120', city: 'Catamarca' }
+const COMPRADOR = {
+  name: 'Lucía Vera',
+  phone: '3834 55-1234',
+  address: 'Rivadavia 120',
+  city: 'Catamarca',
+  email: 'lucia@correo.com',
+}
 const TOKEN = 'APP_USR-1234567890123456-123012-aaaabbbbccccddddeeeeffff00001111-99887766'
 const DIA = 24 * 3600000
 const NONCE = '0d5020ed-1af6-469c-ae06-c3bec19954bb'
 
 const simulado = ({ vence } = {}) => {
   const links = []
-  const pagos = {}
+  const ordenes = {}
   const renovados = []
   return {
     links,
-    pagos,
+    ordenes,
     renovados,
     conPermiso: true,
     enlace: ({ estado, vuelta }) => `https://auth.test/?state=${estado}&redirect_uri=${vuelta}`,
@@ -36,9 +42,19 @@ const simulado = ({ vence } = {}) => {
     },
     crearLink: async (token, datos) => {
       links.push({ token, ...datos })
-      return `https://mp.test/${links.length}`
+      const id = `ORD0000000000${links.length}`
+      ordenes[id] = {
+        id,
+        estado: 'created',
+        referencia: datos.referencia,
+        moneda: 'ARS',
+        monto: datos.items.reduce((suma, item) => suma + item.monto, 0),
+        devuelto: 0,
+        cuando: 1_800_000_000_000,
+      }
+      return { id, url: `https://mp.test/${links.length}` }
     },
-    pago: async (_, id) => pagos[id] ?? null,
+    orden: async (_, id) => ordenes[id] ?? null,
   }
 }
 
@@ -58,16 +74,13 @@ const comprar = (operaciones, resto = {}) =>
     ...resto,
   })
 
-const pagoDe = (pedido, resto = {}) => ({
-  id: '555',
-  estado: 'approved',
-  referencia: `norte_${pedido.id}`,
-  moneda: 'ARS',
-  monto: pedido.total,
-  devuelto: 0,
-  cuando: 1_800_000_000_000,
-  ...resto,
-})
+const ORDEN = 'ORD00000000001'
+
+const comprarYPagar = async (operaciones) => {
+  const pedido = await comprar(operaciones)
+  await operaciones.pagarPedido({ tiendaId: 'norte', pedido: pedido.id })
+  return pedido
+}
 
 test('conectar guarda la credencial cifrada y solo la maneja el equipo de la tienda', async () => {
   const { operaciones, leer, cofre, db } = preparar({ mercadopago: simulado() })
@@ -132,7 +145,7 @@ test('el link de pago cobra el total del pedido y se reutiliza mientras no cambi
   assert.equal(link.referencia, `norte_${pedido.id}`)
   assert.deepEqual(link.items, [{ titulo: '11 × Remera básica', monto: 102000 }])
   assert.equal(link.vuelta, `https://vidriera.test/norte/pedido/${pedido.id}`)
-  assert.equal(link.aviso, 'https://vidriera.test/api/mercadopago/norte')
+  assert.deepEqual(link.comprador, { nombre: 'Lucía Vera', email: 'lucia@correo.com' })
 
   const ref = db.doc(`tiendas/norte/orders/${pedido.id}`)
   await ref.update({ total: 107000, shipping: { nombre: 'Andreani a domicilio', precio: 5000 } })
@@ -165,24 +178,34 @@ test('el aviso de Mercado Pago registra el cobro una sola vez y avisa al vendedo
   )
   const pedido = await comprar(operaciones)
   const orden = () => leer(`tiendas/norte/orders/${pedido.id}`)
+  const avisar = (estado, id = ORDEN) => {
+    if (estado) mercadopago.ordenes[id].estado = estado
+    return pagos.recibirAviso(id)
+  }
   assert.equal(estadoOnline(await orden()), 'pendiente')
-
-  mercadopago.pagos[554] = pagoDe(pedido, { id: '554', estado: 'rejected' })
-  await pagos.recibirAviso('norte', '554')
+  const pagar = () => operaciones.pagarPedido({ tiendaId: 'norte', pedido: pedido.id })
+  await pagar()
+  await avisar('created')
+  assert.equal(estadoOnline(await orden()), 'pendiente')
+  await avisar('failed')
   assert.equal(estadoOnline(await orden()), 'rechazado')
-  mercadopago.pagos[555] = pagoDe(pedido, { estado: 'pending' })
-  await pagos.recibirAviso('norte', '555')
+
+  assert.deepEqual(await pagar(), { url: 'https://mp.test/2' })
+  const OTRA = 'ORD00000000002'
+  assert.equal(estadoOnline(await orden()), 'pendiente')
+  await avisar('action_required', OTRA)
   assert.equal(estadoOnline(await orden()), 'en-proceso')
   assert.equal(saldo(await orden()), pedido.total)
 
-  mercadopago.pagos[555].estado = 'approved'
-  await Promise.all([pagos.recibirAviso('norte', '555'), pagos.recibirAviso('norte', '555')])
+  mercadopago.ordenes[OTRA].estado = 'processed'
+  await Promise.all([avisar(null, OTRA), avisar(null, OTRA.toLowerCase())])
   const pagada = await orden()
   assert.equal(pagada.status, 'generada')
   assert.equal(estadoOnline(pagada), 'aprobado')
   assert.deepEqual(pagada.payments, [
-    { amount: 102000, method: 'mercadopago', at: 1_800_000_000_000, by: 'Mercado Pago', mp: '555' },
+    { amount: 102000, method: 'mercadopago', at: 1_800_000_000_000, by: 'Mercado Pago', mp: OTRA },
   ])
+  assert.equal((await leer(`ordenesMercadoPago/${OTRA}`)).abierta, false)
   const caja = { ventas: [pagada], movimientos: [], inicial: {} }
   assert.deepEqual(calcularCaja(caja).saldos, { efectivo: 0, cuenta: 102000 })
   const cobros = avisos.filter((a) => a.tipo === 'pago')
@@ -190,39 +213,67 @@ test('el aviso de Mercado Pago registra el cobro una sola vez y avisa al vendedo
   assert.equal(cobros[0].titulo, 'Lucía Vera pagó con Mercado Pago')
   assert.equal(cobros[0].url, `/norte/panel/ventas?pedido=${pedido.id}`)
 
-  mercadopago.pagos[555].devuelto = 2000
-  await pagos.recibirAviso('norte', '555')
+  mercadopago.ordenes[OTRA].devuelto = 2000
+  await avisar(null, OTRA)
   assert.equal(saldo(await orden()), 2000)
-  mercadopago.pagos[555].estado = 'refunded'
-  await pagos.recibirAviso('norte', '555')
+  await avisar('refunded', OTRA)
   assert.deepEqual((await orden()).payments, [])
   assert.equal(estadoOnline(await orden()), 'devuelto')
 })
 
-test('no registra pagos de otra tienda, de otra moneda ni que no existan', async () => {
+test('no registra órdenes desconocidas, de otra tienda ni de otra moneda', async () => {
   const { operaciones, pagos, mercadopago, leer } = await armar()
-  const pedido = await comprar(operaciones)
-  mercadopago.pagos[1] = pagoDe(pedido, { id: '1', referencia: `sur_${pedido.id}` })
-  mercadopago.pagos[2] = pagoDe(pedido, { id: '2', moneda: 'USD' })
-  mercadopago.pagos[3] = pagoDe(pedido, { id: '3', referencia: 'factura 22' })
-  for (const id of ['1', '2', '3', '404', 'abc']) await pagos.recibirAviso('norte', id)
-  await pagos.recibirAviso('sur', '1')
-  await pagos.recibirAviso('no-existe', '1')
+  const pedido = await comprarYPagar(operaciones)
+  const orden = mercadopago.ordenes[ORDEN]
+  orden.estado = 'processed'
+  await pagos.recibirAviso('ORD99999999999')
+  await pagos.recibirAviso('../x')
+  orden.moneda = 'USD'
+  await pagos.recibirAviso(ORDEN)
+  Object.assign(orden, { moneda: 'ARS', referencia: `sur_${pedido.id}` })
+  await pagos.recibirAviso(ORDEN)
   assert.equal((await leer(`tiendas/norte/orders/${pedido.id}`)).payments, undefined)
 })
 
 test('al volver, el pedido se comprueba en Mercado Pago y no muestra datos del comprador', async () => {
   const { operaciones, mercadopago } = await armar()
-  const pedido = await comprar(operaciones)
-  const ver = (pago) => operaciones.estadoDePago({ tiendaId: 'norte', pedido: pedido.id, pago })
-  const espera = { estado: 'pendiente', cancelado: false, total: 102000, falta: 102000 }
-  assert.deepEqual(await ver('null'), espera)
-  assert.deepEqual(await ver('777'), espera)
-  mercadopago.pagos[555] = pagoDe(pedido)
-  assert.deepEqual(await ver('555'), { estado: 'aprobado', cancelado: false, total: 102000, falta: 0 })
+  const pedido = await comprarYPagar(operaciones)
+  const ver = () => operaciones.estadoDePago({ tiendaId: 'norte', pedido: pedido.id })
+  assert.deepEqual(await ver(), { estado: 'pendiente', cancelado: false, total: 102000, falta: 102000 })
+  mercadopago.ordenes[ORDEN].estado = 'failed'
+  assert.equal((await ver()).estado, 'rechazado')
+  mercadopago.ordenes[ORDEN].estado = 'processed'
+  assert.deepEqual(await ver(), { estado: 'aprobado', cancelado: false, total: 102000, falta: 0 })
   await assert.rejects(operaciones.pagarPedido({ tiendaId: 'norte', pedido: pedido.id }), (e) =>
     /ya está pagado/.test(e.message),
   )
+})
+
+test('si el aviso no llega, la tarea de cada hora encuentra el pago y deja de mirar las cerradas', async () => {
+  const { operaciones, pagos, mercadopago, leer } = await armar()
+  const pagado = await comprarYPagar(operaciones)
+  const vencido = await comprarYPagar(operaciones)
+  mercadopago.ordenes[ORDEN].estado = 'processed'
+  mercadopago.ordenes.ORD00000000002.estado = 'expired'
+  await pagos.revisarAbiertas()
+  assert.equal(saldo(await leer(`tiendas/norte/orders/${pagado.id}`)), 0)
+  assert.equal(estadoOnline(await leer(`tiendas/norte/orders/${vencido.id}`)), 'pendiente')
+  let consultas = 0
+  mercadopago.orden = async () => {
+    consultas += 1
+    return null
+  }
+  await pagos.revisarAbiertas()
+  assert.equal(consultas, 0)
+})
+
+test('pagar online pide un email; coordinar por WhatsApp no', async () => {
+  const { operaciones, leer } = await armar()
+  const sinEmail = { comprador: { ...COMPRADOR, email: '' } }
+  await assert.rejects(comprar(operaciones, sinEmail), falla('invalid-argument'))
+  const pedido = await comprar(operaciones, { ...sinEmail, pago: undefined })
+  assert.equal(pedido.online, false)
+  assert.equal('email' in (await leer(`tiendas/norte/orders/${pedido.id}`)).buyer, false)
 })
 
 test('si Mercado Pago da de baja la conexión, la tienda vuelve a coordinar por WhatsApp', async () => {
@@ -245,16 +296,23 @@ test('habla con la API de Mercado Pago', async () => {
     llamadas.push({ url, ...opciones, cuerpo: opciones.body && JSON.parse(opciones.body) })
     if (url.endsWith('/oauth/token')) return responder({ access_token: 'A', refresh_token: 'R', expires_in: 100 })
     if (url.endsWith('/users/me')) return responder({ id: 1, nickname: 'NORTE', site_id: 'MLA', tags: ['test_user'] })
-    if (url.endsWith('/checkout/preferences')) return responder({ id: 'p', init_point: 'https://mp/p' }, 201)
-    if (url.endsWith('/v1/payments/9')) return responder({ message: 'not found' }, 404)
+    if (url.endsWith('/v1/orders')) return responder({ id: 'ORD1', checkout_url: 'https://mp/p' }, 201)
+    if (url.endsWith('/v1/orders/ORD9')) return responder({ errors: [{ code: 'order_not_found' }] }, 404)
     return responder({
-      id: 8,
-      status: 'approved',
+      id: 'ORD8',
+      status: 'processed',
+      status_detail: 'partially_refunded',
       external_reference: 'norte_ABC234',
-      currency_id: 'ARS',
-      transaction_amount: 1500.5,
-      transaction_amount_refunded: 0,
-      date_approved: '2026-12-30T22:40:00.000-03:00',
+      currency: 'ARS',
+      total_amount: '1500.50',
+      last_updated_date: '2026-12-31T01:40:00.045317772Z',
+      transactions: {
+        payments: [{ id: 'PAY1', amount: '1500.50', status: 'processed' }],
+        refunds: [
+          { id: 'REF1', amount: '500.00', status: 'processed' },
+          { id: 'REF2', amount: '100.00', status: 'failed' },
+        ],
+      },
     })
   }
   const mp = crearMercadoPago({ clientId: '1', clientSecret: 's', pedir, ahora: () => 0 })
@@ -274,33 +332,50 @@ test('habla con la API de Mercado Pago', async () => {
 
   const datos = {
     referencia: 'norte_ABC234',
-    items: [{ titulo: '2 × Remera', monto: 24000 }],
-    comprador: { nombre: 'Lucía', email: '' },
+    items: [
+      { titulo: '2 × Remera', monto: 24000 },
+      { titulo: 'Envío: Andreani', monto: 5300.5 },
+    ],
+    comprador: { nombre: 'Lucía Vera Paz', email: 'lucia@correo.com' },
     vuelta: 'https://vidriera.test/norte/pedido/ABC234',
-    aviso: 'https://vidriera.test/api/mercadopago/norte',
     resumen: 'NORTE',
-    vence: 0,
   }
-  assert.equal(await mp.crearLink(TOKEN, datos), 'https://mp/p')
+  assert.deepEqual(await mp.crearLink(TOKEN, datos), { id: 'ORD1', url: 'https://mp/p' })
   const { cuerpo, headers } = llamadas.at(-1)
   assert.equal(headers.Authorization, `Bearer ${TOKEN}`)
-  assert.deepEqual(cuerpo.items, [{ title: '2 × Remera', quantity: 1, currency_id: 'ARS', unit_price: 24000 }])
-  assert.deepEqual(cuerpo.payer, { name: 'Lucía' })
-  assert.equal(cuerpo.notification_url, datos.aviso)
-  assert.equal(cuerpo.back_urls.pending, datos.vuelta)
-  assert.equal(cuerpo.expiration_date_to, '1970-01-01T00:00:00.000+00:00')
-  await mp.crearLink(TOKEN, { ...datos, vuelta: 'http://localhost:5173/x', aviso: 'http://localhost:5173/y' })
-  assert.equal(llamadas.at(-1).cuerpo.back_urls, undefined)
-  assert.equal(llamadas.at(-1).cuerpo.notification_url, undefined)
+  assert.match(headers['X-Idempotency-Key'], /^[\w-]{36}$/)
+  assert.deepEqual(cuerpo, {
+    type: 'online',
+    processing_mode: 'manual',
+    external_reference: 'norte_ABC234',
+    total_amount: '29300.50',
+    expiration_time: 'P1D',
+    payer: { email: 'lucia@correo.com', first_name: 'Lucía', last_name: 'Vera Paz' },
+    items: [
+      { title: '2 × Remera', quantity: 1, unit_price: '24000.00' },
+      { title: 'Envío: Andreani', quantity: 1, unit_price: '5300.50' },
+    ],
+    config: {
+      statement_descriptor: 'NORTE',
+      online: {
+        success_url: datos.vuelta,
+        pending_url: datos.vuelta,
+        failure_url: datos.vuelta,
+        auto_return: 'approved',
+      },
+    },
+  })
+  await mp.crearLink(TOKEN, { ...datos, vuelta: 'http://localhost:5173/x' })
+  assert.equal(llamadas.at(-1).cuerpo.config.online, undefined)
 
-  assert.equal(await mp.pago(TOKEN, '9'), null)
-  assert.deepEqual(await mp.pago(TOKEN, '8'), {
-    id: '8',
-    estado: 'approved',
+  assert.equal(await mp.orden(TOKEN, 'ORD9'), null)
+  assert.deepEqual(await mp.orden(TOKEN, 'ORD8'), {
+    id: 'ORD8',
+    estado: 'processed',
     referencia: 'norte_ABC234',
     moneda: 'ARS',
     monto: 1500.5,
-    devuelto: 0,
-    cuando: Date.parse('2026-12-31T01:40:00Z'),
+    devuelto: 500,
+    cuando: Date.parse('2026-12-31T01:40:00.045Z'),
   })
 })

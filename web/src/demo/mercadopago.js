@@ -1,5 +1,5 @@
 const espera = () => new Promise((r) => setTimeout(r, 500))
-const pagos = new Map()
+const ordenes = new Map()
 
 export const mercadopagoSimulado = {
   conPermiso: false,
@@ -9,18 +9,17 @@ export const mercadopagoSimulado = {
   },
   crearLink: async (_, { referencia, items }) => {
     await espera()
-    const id = String(Date.now())
-    const [tienda, pedido] = referencia.split('_')
-    pagos.set(id, {
+    const id = `ORD${Date.now()}`
+    ordenes.set(id, {
       id,
-      estado: 'approved',
+      estado: 'processed',
       referencia,
       moneda: 'ARS',
       monto: items.reduce((suma, item) => suma + item.monto, 0),
       devuelto: 0,
       cuando: Date.now(),
     })
-    return `/${tienda}/pedido/${pedido}?payment_id=${id}`
+    return { id, url: `/${referencia.replace('_', '/pedido/')}` }
   },
-  pago: async (_, id) => pagos.get(id) ?? null,
+  orden: async (_, id) => ordenes.get(id) ?? null,
 }

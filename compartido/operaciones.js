@@ -19,6 +19,7 @@ import {
 } from './tienda.js'
 
 const TOPE_SOLICITUDES = 100
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const IMAGEN = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
 export const MAX_ICONO = 60_000
 
@@ -187,7 +188,11 @@ export function crearOperaciones({
   return {
     agente,
     pedidos,
-    pagos: { recibirAviso: pagos.recibirAviso, renovarConexiones: pagos.renovarConexiones },
+    pagos: {
+      recibirAviso: pagos.recibirAviso,
+      renovarConexiones: pagos.renovarConexiones,
+      revisarAbiertas: pagos.revisarAbiertas,
+    },
     operaciones: {
       ...pagos.operaciones,
 
@@ -282,6 +287,9 @@ export function crearOperaciones({
         }
         const envio = await envios.verificarEnvio(tienda, d.envio, d.items)
         const online = d.pago === POR_MERCADOPAGO && cobraOnline(tienda)
+        if (online && !EMAIL.test(String(d.comprador?.email ?? '').trim())) {
+          throw fallar('invalid-argument', 'Escribí un email válido para pagar con Mercado Pago')
+        }
         return pedidos.crear(tienda, { items: d.items, comprador: d.comprador, usuario: quien, envio, online })
       },
 

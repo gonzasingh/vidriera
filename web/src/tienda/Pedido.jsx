@@ -1,6 +1,6 @@
 import { CheckCircleIcon, ClockIcon, CreditCardIcon, WhatsappLogoIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTienda } from '../contexto/Tienda'
 import { USA_MEMORIA } from '../modo'
 import { estadoDePago, pagarPedido } from '../servicios/tienda'
@@ -28,27 +28,28 @@ const DETALLES = {
   devuelto: 'Si todavía querés el pedido, podés pagarlo de nuevo o escribirle a la tienda.',
 }
 
+const CADA = 5000
+const CONSULTAS = 12
+
 const ICONOS = { aprobado: CheckCircleIcon, 'en-proceso': ClockIcon }
 
 export default function Pedido() {
   const { id } = useParams()
   const { tienda, a } = useTienda()
   const { state, pathname } = useLocation()
-  const [parametros] = useSearchParams()
   const navegar = useNavigate()
   const [estado, setEstado] = useState({ datos: null, error: '' })
   const [yendo, setYendo] = useState(Boolean(state?.pagar))
   const empezo = useRef(false)
-  const pago = parametros.get('payment_id')
   const reciente = leerPedido(tienda.id, id)
 
   const consultar = useCallback(
     () =>
-      estadoDePago({ tiendaId: tienda.id, pedido: id, pago }).then(
+      estadoDePago({ tiendaId: tienda.id, pedido: id }).then(
         (datos) => setEstado((e) => ({ datos, error: e.error })),
         (e) => setEstado({ datos: null, error: mensajeDeError(e) }),
       ),
-    [tienda.id, id, pago],
+    [tienda.id, id],
   )
 
   const pagar = useCallback(async () => {
@@ -56,14 +57,13 @@ export default function Pedido() {
     setEstado((e) => ({ ...e, error: '' }))
     try {
       const { url } = await pagarPedido({ tiendaId: tienda.id, pedido: id })
-      if (url.startsWith('/')) navegar(url, { replace: true })
-      else return window.location.assign(url)
+      if (!url.startsWith('/')) return window.location.assign(url)
     } catch (e) {
       setEstado((x) => ({ ...x, error: mensajeDeError(e) }))
-      consultar()
     }
+    await consultar()
     return setYendo(false)
-  }, [tienda.id, id, navegar, consultar])
+  }, [tienda.id, id, consultar])
 
   useEffect(() => {
     if (state?.pagar) {
@@ -71,8 +71,20 @@ export default function Pedido() {
       empezo.current = true
       navegar(pathname, { replace: true, state: null })
       pagar()
-    } else if (!empezo.current || pago) consultar()
-  }, [state, pathname, pago, navegar, pagar, consultar])
+    } else if (!empezo.current) consultar()
+  }, [state, pathname, navegar, pagar, consultar])
+
+  const enProceso = estado.datos?.estado === 'en-proceso'
+  useEffect(() => {
+    if (!enProceso) return undefined
+    let veces = 0
+    const reloj = setInterval(() => {
+      veces += 1
+      if (veces >= CONSULTAS) clearInterval(reloj)
+      consultar()
+    }, CADA)
+    return () => clearInterval(reloj)
+  }, [enProceso, consultar])
 
   useEffect(() => {
     const alVolver = (e) => {
